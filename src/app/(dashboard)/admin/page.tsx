@@ -474,9 +474,18 @@ export default function AdminDashboardPage() {
                                     return (
                                         <tr key={user._id} className="border-b border-gray-800/50 hover:bg-gray-800/20 transition-colors">
                                             <td className="px-6 py-4 font-medium text-white whitespace-nowrap">
-                                                <div className="flex flex-col">
-                                                    <span>{user.username} {isSuperadmin && <span className="text-amber-500 text-xs ml-1" title="Superadmin">👑</span>}</span>
-                                                    {user.display_name && <span className="text-xs text-gray-500">{user.display_name}</span>}
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-full bg-gray-800 overflow-hidden flex items-center justify-center border border-gray-700">
+                                                        {user.profile_image_url ? (
+                                                            <img src={user.profile_image_url} alt={user.username} className="w-full h-full object-cover" />
+                                                        ) : (
+                                                            <span className="text-gray-500 font-bold">{user.username.charAt(0).toUpperCase()}</span>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex flex-col">
+                                                        <span>{user.username} {isSuperadmin && <span className="text-amber-500 text-xs ml-1" title="Superadmin">👑</span>}</span>
+                                                        {user.display_name && <span className="text-xs text-gray-500">{user.display_name}</span>}
+                                                    </div>
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4 text-gray-400">{user.email}</td>

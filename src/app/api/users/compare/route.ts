@@ -4,8 +4,17 @@ import type { NextRequest } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
 import Comparison from '@/models/Comparison';
+import Notification from '@/models/Notification';
 
 const PARAMS = ['attractiveness', 'personality', 'intelligence', 'humor', 'vibe'] as const;
+
+const PARAM_LABELS: Record<string, string> = {
+    attractiveness: 'Looks',
+    personality: 'Personality',
+    intelligence: 'Brains',
+    humor: 'Humor',
+    vibe: 'Vibe',
+};
 
 export async function POST(req: NextRequest) {
     try {
@@ -81,6 +90,23 @@ export async function POST(req: NextRequest) {
             ratings: storedRatings,
             winner_id
         });
+
+        // Anonymous Notifications — one per user, mentioning highest-rated trait
+        const user1Ratings = ratings.user1;
+        const user2Ratings = ratings.user2;
+
+        const getTopCategory = (r: Record<string, number>) => {
+            let top: string = PARAMS[0];
+            for (const p of PARAMS) {
+                if (r[p] > r[top]) top = p;
+            }
+            return PARAM_LABELS[top] || top;
+        };
+
+        await Notification.insertMany([
+            { user_id: user1_id, category: getTopCategory(user1Ratings) },
+            { user_id: user2_id, category: getTopCategory(user2Ratings) },
+        ]);
 
         // Gamification: XP based on average rating received
         const winnerAvg = (winner_id === user1_id ? user1Total : user2Total) / 5;

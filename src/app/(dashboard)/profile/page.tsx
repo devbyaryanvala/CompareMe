@@ -147,7 +147,6 @@ export default function ProfilePage() {
                             { label: 'Height', value: user.height || 'Not set' },
                             { label: 'Location', value: user.location || 'Not set' },
                             { label: 'Occupation', value: user.occupation || 'Not set' },
-                            { label: 'Looking For', value: user.looking_for ? user.looking_for.charAt(0).toUpperCase() + user.looking_for.slice(1) : 'Not set' },
                             { label: 'Hobbies', value: user.hobbies || 'Not set' },
                             { label: 'Joined', value: new Date(user.createdAt).toLocaleDateString() },
                         ].map(item => (
@@ -157,6 +156,53 @@ export default function ProfilePage() {
                             </li>
                         ))}
                     </ul>
+                </div>
+            </div>
+
+            {/* Vibe & Music Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+                {/* Vibe Check */}
+                <div className="glass neon-border-cyan rounded-2xl p-6">
+                    <h2 className="text-base font-bold mb-4 flex items-center gap-2 text-white">
+                        <span className="text-cyan-400">⚡</span> Vibe Check
+                    </h2>
+                    {user.vibe_tags && user.vibe_tags.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                            {user.vibe_tags.map((tag: string) => (
+                                <span
+                                    key={tag}
+                                    className="px-3 py-1.5 rounded-full text-xs font-semibold bg-cyan-500/15 border border-cyan-500/40 text-cyan-300"
+                                    style={{ boxShadow: '0 0 12px rgba(6,182,212,0.4)' }}
+                                >
+                                    {tag}
+                                </span>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-slate-500 italic">No vibes set yet.</p>
+                    )}
+                </div>
+
+                {/* Music Taste */}
+                <div className="glass neon-border-pink rounded-2xl p-6">
+                    <h2 className="text-base font-bold mb-4 flex items-center gap-2 text-white">
+                        <span className="text-pink-400">🎵</span> Music Taste
+                    </h2>
+                    {user.music_taste && user.music_taste.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                            {user.music_taste.map((tag: string) => (
+                                <span
+                                    key={tag}
+                                    className="px-3 py-1.5 rounded-full text-xs font-semibold bg-pink-500/15 border border-pink-500/40 text-pink-300"
+                                    style={{ boxShadow: '0 0 12px rgba(236,72,153,0.4)' }}
+                                >
+                                    {tag}
+                                </span>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-slate-500 italic">No music taste set yet.</p>
+                    )}
                 </div>
             </div>
         </motion.div>

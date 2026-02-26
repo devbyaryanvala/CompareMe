@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
@@ -11,6 +11,15 @@ const STEPS = [
     { id: 'details', label: 'Details' },
     { id: 'photo', label: 'Photo' },
 ];
+
+import {
+    OCCUPATIONS,
+    VIBE_OPTIONS,
+    MUSIC_OPTIONS,
+    PillSelector,
+    MultiPillSelector,
+    HeightPicker
+} from '@/components/ui/Selectors';
 
 export default function RegisterPage() {
     const router = useRouter();
@@ -29,16 +38,26 @@ export default function RegisterPage() {
         hobbies: '',
         looking_for: '',
         height: '',
+        vibe_tags: [] as string[],
+        music_taste: [] as string[],
     });
+    const [customOccupation, setCustomOccupation] = useState('');
+    const [heightFeet, setHeightFeet] = useState(5);
+    const [heightInches, setHeightInches] = useState(7);
+    const [showOtpModal, setShowOtpModal] = useState(false);
+    const [otp, setOtp] = useState('');
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+
+    // Sync height state
+    useEffect(() => {
+        setFormData(p => ({ ...p, height: `${heightFeet}'${heightInches}"` }));
+    }, [heightFeet, heightInches]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        // On step 0 or 1, go to next step
         if (step < STEPS.length - 1) {
-            // Validate current step
             if (step === 0 && (!formData.username || !formData.email || !formData.password)) {
                 setError('Please fill in all required fields');
                 return;
@@ -48,15 +67,57 @@ export default function RegisterPage() {
             return;
         }
 
-        // Final step — submit
+        if (step === STEPS.length - 1 && !formData.profile_image_url) {
+            setError('Please upload a profile photo to continue');
+            return;
+        }
+
         setIsLoading(true);
         setError('');
 
         try {
+            // Send OTP first
+            const res = await fetch('/api/auth/send-otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: formData.email }),
+            });
+
+            if (!res.ok) {
+                const data = await res.json();
+                throw new Error(data.error || 'Failed to send verification code');
+            }
+
+            // Show OTP modal
+            setShowOtpModal(true);
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleVerifyOtp = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!otp || otp.length < 6) {
+            setError('Please enter the 6-digit code');
+            return;
+        }
+
+        setIsLoading(true);
+        setError('');
+
+        try {
+            const finalData = {
+                ...formData,
+                occupation: formData.occupation === 'Other' ? customOccupation : formData.occupation,
+                otp, // Attach the OTP
+            };
+
             const res = await fetch('/api/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData),
+                body: JSON.stringify(finalData),
             });
 
             if (!res.ok) {
@@ -77,6 +138,56 @@ export default function RegisterPage() {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            if (file.size > 5 * 1024 * 1024) {
+                setError('File size must be less than 5MB');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 800;
+                    const MAX_HEIGHT = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                    } else {
+                        if (height > MAX_HEIGHT) {
+                            width *= MAX_HEIGHT / height;
+                            height = MAX_HEIGHT;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx?.drawImage(img, 0, 0, width, height);
+
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.8);
+
+                    if (compressedBase64.length > 2.8 * 1024 * 1024) {
+                        setError('Image could not be compressed enough. Please choose a smaller and simpler image.');
+                        return;
+                    }
+
+                    setFormData({ ...formData, profile_image_url: compressedBase64 });
+                    setError('');
+                };
+                img.src = reader.result as string;
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
     return (
         <div className="min-h-screen flex items-center justify-center bg-[var(--surface-0)] p-4 relative overflow-hidden">
             {/* Background Orbs */}
@@ -89,7 +200,7 @@ export default function RegisterPage() {
                 transition={{ duration: 0.6, ease: 'easeOut' }}
                 className="w-full max-w-lg relative"
             >
-                <div className="glass-intense neon-border-magenta rounded-2xl p-8 relative overflow-hidden">
+                <div className="glass-intense neon-border-magenta rounded-2xl p-6 md:p-8 relative overflow-hidden max-h-[85vh] overflow-y-auto scrollbar-hide">
                     {/* Top glow line */}
                     <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-pink-500 to-transparent" />
 
@@ -201,35 +312,80 @@ export default function RegisterPage() {
                                 </motion.div>
                             )}
 
-                            {/* Step 3: Additional Details */}
+                            {/* Step 3: Details — Occupation, Height, Vibe, Music */}
                             {step === 2 && (
                                 <motion.div
                                     key="step-2"
                                     initial={{ opacity: 0, x: 20 }}
                                     animate={{ opacity: 1, x: 0 }}
                                     exit={{ opacity: 0, x: -20 }}
-                                    className="space-y-4"
+                                    className="space-y-5"
                                 >
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Occupation</label>
-                                            <input type="text" name="occupation" value={formData.occupation} onChange={handleChange} className="input-neon" placeholder="e.g. Designer, Student" />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Height</label>
-                                            <input type="text" name="height" value={formData.height} onChange={handleChange} className="input-neon" placeholder="e.g. 5'10&quot; or 178cm" />
-                                        </div>
-                                    </div>
+                                    {/* Occupation Pills */}
                                     <div>
-                                        <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Looking For</label>
-                                        <select name="looking_for" value={formData.looking_for} onChange={handleChange} className="input-neon">
-                                            <option value="">Select</option>
-                                            <option value="friends">Friends</option>
-                                            <option value="dating">Dating</option>
-                                            <option value="networking">Networking</option>
-                                            <option value="just fun">Just checking it out</option>
-                                        </select>
+                                        <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">Occupation</label>
+                                        <PillSelector
+                                            options={OCCUPATIONS}
+                                            value={formData.occupation}
+                                            onChange={(v) => setFormData({ ...formData, occupation: v })}
+                                            color="violet"
+                                        />
+                                        <AnimatePresence>
+                                            {formData.occupation === 'Other' && (
+                                                <motion.div
+                                                    initial={{ opacity: 0, height: 0 }}
+                                                    animate={{ opacity: 1, height: 'auto' }}
+                                                    exit={{ opacity: 0, height: 0 }}
+                                                    className="mt-2 overflow-hidden"
+                                                >
+                                                    <input
+                                                        type="text"
+                                                        value={customOccupation}
+                                                        onChange={(e) => setCustomOccupation(e.target.value)}
+                                                        className="input-neon"
+                                                        placeholder="Type your occupation..."
+                                                    />
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
                                     </div>
+
+                                    {/* Height Drum Picker */}
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">Height</label>
+                                        <HeightPicker
+                                            feet={heightFeet}
+                                            inches={heightInches}
+                                            onChangeFeet={setHeightFeet}
+                                            onChangeInches={setHeightInches}
+                                        />
+                                    </div>
+
+                                    {/* Vibe Check */}
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">⚡ Vibe Check</label>
+                                        <p className="text-[10px] text-slate-600 mb-2">What energy do you bring?</p>
+                                        <MultiPillSelector
+                                            options={VIBE_OPTIONS}
+                                            values={formData.vibe_tags}
+                                            onChange={(v) => setFormData({ ...formData, vibe_tags: v })}
+                                            color="cyan"
+                                        />
+                                    </div>
+
+                                    {/* Music Taste */}
+                                    <div>
+                                        <label className="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">🎵 Music Taste</label>
+                                        <p className="text-[10px] text-slate-600 mb-2">What do you vibe to?</p>
+                                        <MultiPillSelector
+                                            options={MUSIC_OPTIONS}
+                                            values={formData.music_taste}
+                                            onChange={(v) => setFormData({ ...formData, music_taste: v })}
+                                            color="pink"
+                                        />
+                                    </div>
+
+                                    {/* Hobbies (kept) */}
                                     <div>
                                         <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Hobbies & Interests</label>
                                         <textarea name="hobbies" value={formData.hobbies} onChange={handleChange} rows={2} className="input-neon resize-none" placeholder="Gaming, Hiking, Coding..." />
@@ -267,9 +423,14 @@ export default function RegisterPage() {
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Profile Image URL</label>
-                                        <input type="url" name="profile_image_url" value={formData.profile_image_url} onChange={handleChange} className="input-neon" placeholder="https://example.com/avatar.jpg" />
-                                        <p className="text-[10px] text-slate-600 mt-1">Paste a direct image link (imgur, etc). This helps others rate you!</p>
+                                        <label className="block text-xs font-semibold text-slate-400 mb-1.5 uppercase tracking-wider">Profile Photo *</label>
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={handleFileChange}
+                                            className="w-full text-sm text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-magenta-500/10 file:text-pink-400 hover:file:bg-pink-500/20 file:cursor-pointer p-2 glass rounded-xl"
+                                        />
+                                        <p className="text-[10px] text-slate-500 mt-2">Upload an image from your device (Max 5MB). This is required to play!</p>
                                     </div>
 
                                     <div className="glass rounded-xl p-4 text-center">
@@ -315,6 +476,75 @@ export default function RegisterPage() {
                     </p>
                 </div>
             </motion.div>
+
+            {/* OTP Modal */}
+            <AnimatePresence>
+                {showOtpModal && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+                    >
+                        <motion.div
+                            initial={{ scale: 0.95, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.95, opacity: 0 }}
+                            className="bg-[var(--surface-0)] border border-pink-500/30 rounded-2xl p-6 md:p-8 w-full max-w-sm relative overflow-hidden"
+                            style={{ boxShadow: '0 0 40px rgba(236,72,153,0.15)' }}
+                        >
+                            {/* Top glow */}
+                            <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-pink-500 to-transparent" />
+
+                            <h2 className="text-2xl font-black text-white mb-2 text-center">Verify Email</h2>
+                            <p className="text-slate-400 text-sm text-center mb-6">
+                                We sent a 6-digit code to <span className="text-pink-400 font-semibold">{formData.email}</span>
+                            </p>
+
+                            {error && (
+                                <div className="mb-4 p-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs text-center font-medium">
+                                    {error}
+                                </div>
+                            )}
+
+                            <form onSubmit={handleVerifyOtp} className="flex flex-col gap-4">
+                                <div>
+                                    <input
+                                        type="text"
+                                        maxLength={6}
+                                        value={otp}
+                                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                                        className="w-full bg-[var(--surface-1)] border border-[var(--glass-border)] rounded-xl py-3 px-4 text-center text-3xl font-black text-white tracking-[0.5em] focus:outline-none focus:border-pink-500/50 transition-colors"
+                                        placeholder="000000"
+                                        autoFocus
+                                    />
+                                    <p className="text-[10px] text-slate-500 text-center mt-2">Code expires in 10 minutes</p>
+                                </div>
+
+                                <div className="flex gap-2 mt-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowOtpModal(false);
+                                            setError('');
+                                        }}
+                                        className="flex-1 py-3 glass rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition-all"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={isLoading || otp.length < 6}
+                                        className="flex-[2] btn-neon btn-neon-magenta py-3 text-sm rounded-xl font-black tracking-wide disabled:opacity-50"
+                                    >
+                                        {isLoading ? 'Verifying...' : 'Verify & Join'}
+                                    </button>
+                                </div>
+                            </form>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </div>
     );
 }

@@ -36,7 +36,7 @@ export default function HomePage() {
 
           {/* Title */}
           <h1 className="text-7xl md:text-9xl font-black gradient-text-animated mb-6 tracking-tight leading-none">
-            RateMe.
+            CompareME.
           </h1>
 
           <p className="text-lg md:text-2xl text-slate-400 font-medium mb-8 max-w-2xl mx-auto leading-relaxed">

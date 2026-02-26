@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 const navItems = [
     { href: '/browse', label: 'Arena', icon: '⚔️' },
+    { href: '/notifications', label: 'Alerts', icon: 'bell' },
     { href: '/leaderboard', label: 'Ranks', icon: '🏆' },
     { href: '/profile', label: 'Profile', icon: '👤' },
 ];
@@ -23,6 +24,19 @@ export default function DashboardLayout({
     const [loadingAuth, setLoadingAuth] = useState(true);
     const [settings, setSettings] = useState<any>(null);
     const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [unreadCount, setUnreadCount] = useState(0);
+
+    const fetchUnreadCount = async () => {
+        try {
+            const res = await fetch('/api/notifications/count');
+            if (res.ok) {
+                const data = await res.json();
+                setUnreadCount(data.count);
+            }
+        } catch (err) {
+            /* silent */
+        }
+    };
 
     useEffect(() => {
         const checkAuth = async () => {
@@ -70,6 +84,10 @@ export default function DashboardLayout({
         checkAuth();
     }, [router]);
 
+    useEffect(() => {
+        fetchUnreadCount();
+    }, [pathname]);
+
     const handleLogout = async () => {
         await fetch('/api/auth/logout', { method: 'POST' });
         router.push('/login');
@@ -98,7 +116,7 @@ export default function DashboardLayout({
                                 exit={{ opacity: 0 }}
                                 className="text-xl font-black gradient-text-animated"
                             >
-                                RateMe
+                                CompareME
                             </motion.span>
                         )}
                     </AnimatePresence>
@@ -132,7 +150,23 @@ export default function DashboardLayout({
                                             style={{ boxShadow: '0 0 10px var(--neon-violet), 0 0 20px rgba(139,92,246,0.3)' }}
                                         />
                                     )}
-                                    <span className="text-lg">{item.icon}</span>
+                                    <span className="text-lg relative">
+                                        {item.icon === 'bell' ? (
+                                            <>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                                                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                                                </svg>
+                                                {unreadCount > 0 && (
+                                                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 flex items-center justify-center px-1 bg-red-500 text-white text-[9px] font-black rounded-full shadow-lg shadow-red-500/40">
+                                                        {unreadCount > 99 ? '99+' : unreadCount}
+                                                    </span>
+                                                )}
+                                            </>
+                                        ) : (
+                                            item.icon
+                                        )}
+                                    </span>
                                     <AnimatePresence mode="wait">
                                         {sidebarOpen && (
                                             <motion.span
@@ -217,7 +251,7 @@ export default function DashboardLayout({
                 )}
 
                 {/* Page Content */}
-                <main className="flex-1 w-full max-w-6xl mx-auto p-6">
+                <main className="flex-1 w-full max-w-6xl mx-auto p-3 md:p-6">
                     {children}
                 </main>
             </div>
@@ -233,7 +267,23 @@ export default function DashboardLayout({
                                     ? 'text-white'
                                     : 'text-slate-500'
                                     }`}>
-                                    <span className="text-xl">{item.icon}</span>
+                                    <span className="text-xl relative">
+                                        {item.icon === 'bell' ? (
+                                            <>
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                                                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                                                </svg>
+                                                {unreadCount > 0 && (
+                                                    <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 flex items-center justify-center px-1 bg-red-500 text-white text-[9px] font-black rounded-full shadow-lg shadow-red-500/40">
+                                                        {unreadCount > 99 ? '99+' : unreadCount}
+                                                    </span>
+                                                )}
+                                            </>
+                                        ) : (
+                                            item.icon
+                                        )}
+                                    </span>
                                     <span className="text-[10px] font-semibold">{item.label}</span>
                                     {isActive && (
                                         <motion.div

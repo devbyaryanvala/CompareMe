@@ -14,6 +14,8 @@ export interface IUser extends Document {
     hobbies?: string;
     looking_for?: string;
     height?: string;
+    vibe_tags?: string[];
+    music_taste?: string[];
     role: 'user' | 'admin';
     status: 'active' | 'suspended' | 'banned';
     xp: number;
@@ -37,6 +39,8 @@ const UserSchema: Schema = new Schema(
         hobbies: { type: String },
         looking_for: { type: String },
         height: { type: String },
+        vibe_tags: [{ type: String }],
+        music_taste: [{ type: String }],
         role: { type: String, enum: ['user', 'admin'], default: 'user' }, // Added role field with enum and default
         status: { type: String, enum: ['active', 'suspended', 'banned'], default: 'active' }, // Added moderation status
         xp: { type: Number, default: 0 },

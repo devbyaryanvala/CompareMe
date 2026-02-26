@@ -68,7 +68,7 @@ export default function MaintenancePage() {
                     System Updating
                 </h1>
                 <p className="text-slate-400 mb-8 text-sm leading-relaxed">
-                    RateMe is currently undergoing scheduled maintenance to bring you a better experience. We&apos;ll be back online shortly!
+                    CompareME is currently undergoing scheduled maintenance to bring you a better experience. We&apos;ll be back online shortly!
                 </p>
 
                 {/* Auto-reconnect badge */}

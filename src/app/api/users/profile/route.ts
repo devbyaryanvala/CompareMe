@@ -40,7 +40,11 @@ export async function PUT(req: NextRequest) {
         if (!payload) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
         const body = await req.json();
-        const { display_name, age, gender, bio, location, profile_image_url, occupation, hobbies, looking_for, height } = body;
+        const { display_name, age, gender, bio, location, profile_image_url, occupation, hobbies, vibe_tags, music_taste, height } = body;
+
+        if (!profile_image_url) {
+            return NextResponse.json({ error: 'Profile photo is required' }, { status: 400 });
+        }
 
         await dbConnect();
 
@@ -56,7 +60,8 @@ export async function PUT(req: NextRequest) {
                     profile_image_url,
                     occupation,
                     hobbies,
-                    looking_for,
+                    vibe_tags,
+                    music_taste,
                     height,
                 }
             },

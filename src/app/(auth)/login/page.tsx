@@ -56,7 +56,7 @@ export default function LoginPage() {
 
                     <div className="text-center mb-8">
                         <h1 className="text-4xl font-black gradient-text-animated mb-2">
-                            RateMe
+                            CompareME
                         </h1>
                         <p className="text-slate-400 text-sm">Welcome back. Enter the arena.</p>
                     </div>
@@ -80,6 +80,7 @@ export default function LoginPage() {
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
+                                suppressHydrationWarning
                                 className="input-neon"
                                 placeholder="you@example.com"
                             />
@@ -92,6 +93,7 @@ export default function LoginPage() {
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 required
+                                suppressHydrationWarning
                                 className="input-neon"
                                 placeholder="••••••••"
                             />

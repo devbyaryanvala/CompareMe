@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
         // Fetch all users, sorted by creation date descending
         const users = await User.find({})
-            .select('username email display_name role status xp level createdAt')
+            .select('username email display_name role status xp level createdAt profile_image_url')
             .sort({ createdAt: -1 })
             .lean(); // Use lean for faster execution since we only read data
 

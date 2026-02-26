@@ -6,7 +6,7 @@ const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit' });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 export const metadata: Metadata = {
-  title: 'RateMe | The Ultimate Gamified Rating Arena',
+  title: 'CompareME | The Ultimate Gamified Rating Arena',
   description: 'A competitive anonymous rating game where profiles earn XP, level up, and climb the leaderboard.',
 };
 
