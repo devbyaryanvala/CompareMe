@@ -1,0 +1,48 @@
+import mongoose, { Schema, Document } from 'mongoose';
+
+export interface IUser extends Document {
+    username: string;
+    email: string;
+    password?: string;
+    display_name?: string;
+    age?: number;
+    gender?: string;
+    bio?: string;
+    profile_image_url?: string;
+    location?: string;
+    occupation?: string;
+    hobbies?: string;
+    looking_for?: string;
+    height?: string;
+    role: 'user' | 'admin';
+    status: 'active' | 'suspended' | 'banned';
+    xp: number;
+    level: number;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+const UserSchema: Schema = new Schema(
+    {
+        username: { type: String, required: true, unique: true },
+        email: { type: String, required: true, unique: true },
+        password: { type: String, required: true, select: false }, // don't return by default
+        display_name: { type: String },
+        age: { type: Number },
+        gender: { type: String },
+        bio: { type: String },
+        profile_image_url: { type: String },
+        location: { type: String },
+        occupation: { type: String },
+        hobbies: { type: String },
+        looking_for: { type: String },
+        height: { type: String },
+        role: { type: String, enum: ['user', 'admin'], default: 'user' }, // Added role field with enum and default
+        status: { type: String, enum: ['active', 'suspended', 'banned'], default: 'active' }, // Added moderation status
+        xp: { type: Number, default: 0 },
+        level: { type: Number, default: 1 },
+    },
+    { timestamps: true }
+);
+
+export default mongoose.models.User || mongoose.model<IUser>('User', UserSchema);

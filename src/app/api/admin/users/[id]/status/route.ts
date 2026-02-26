@@ -1,0 +1,47 @@
+import { NextResponse } from 'next/server';
+import { verifyToken } from '@/lib/auth';
+import type { NextRequest } from 'next/server';
+import dbConnect from '@/lib/mongodb';
+import User from '@/models/User';
+
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+    try {
+        const { id: targetUserId } = await params;
+        const { status } = await req.json();
+
+        if (!['active', 'suspended', 'banned'].includes(status)) {
+            return NextResponse.json({ error: 'Invalid status provided' }, { status: 400 });
+        }
+
+        const token = req.cookies.get('token')?.value;
+        if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+        const payload = verifyToken(token);
+        if (!payload) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+        await dbConnect();
+
+        // Verify Admin Role
+        const currentUser = await User.findById(payload.userId);
+        if (!currentUser || currentUser.role !== 'admin') {
+            return NextResponse.json({ error: 'Forbidden. Admin access required.' }, { status: 403 });
+        }
+
+        const userToUpdate = await User.findById(targetUserId);
+        if (!userToUpdate) {
+            return NextResponse.json({ error: 'User not found' }, { status: 404 });
+        }
+
+        if (userToUpdate.email === 'admin@user.com') {
+            return NextResponse.json({ error: 'Cannot modify the original superadmin account status.' }, { status: 403 });
+        }
+
+        userToUpdate.status = status;
+        await userToUpdate.save();
+
+        return NextResponse.json({ success: true, message: `User status updated to ${status}.` }, { status: 200 });
+    } catch (error) {
+        console.error('Admin Status Update API error:', error);
+        return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    }
+}

@@ -1,0 +1,272 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+const navItems = [
+    { href: '/browse', label: 'Arena', icon: '⚔️' },
+    { href: '/leaderboard', label: 'Ranks', icon: '🏆' },
+    { href: '/profile', label: 'Profile', icon: '👤' },
+];
+
+export default function DashboardLayout({
+    children,
+}: {
+    children: React.ReactNode;
+}) {
+    const pathname = usePathname();
+    const router = useRouter();
+
+    const [isAdmin, setIsAdmin] = useState(false);
+    const [loadingAuth, setLoadingAuth] = useState(true);
+    const [settings, setSettings] = useState<any>(null);
+    const [sidebarOpen, setSidebarOpen] = useState(true);
+
+    useEffect(() => {
+        const checkAuth = async () => {
+            try {
+                const [authRes, settingsRes] = await Promise.all([
+                    fetch('/api/auth/me'),
+                    fetch('/api/settings')
+                ]);
+
+                let parsedSettings = null;
+                if (settingsRes.ok) {
+                    parsedSettings = await settingsRes.json();
+                    setSettings(parsedSettings.settings);
+                }
+
+                if (authRes.ok) {
+                    const data = await authRes.json();
+                    const userIsAdmin = data.user?.role === 'admin';
+                    setIsAdmin(userIsAdmin);
+
+                    if (parsedSettings?.settings?.maintenanceMode && !userIsAdmin) {
+                        router.push('/maintenance');
+                        return;
+                    }
+
+                    if (userIsAdmin) {
+                        if (!pathname.startsWith('/admin')) {
+                            router.push('/admin');
+                        }
+                    } else {
+                        if (pathname.startsWith('/admin')) {
+                            router.push('/browse');
+                        }
+                    }
+                } else {
+                    router.push('/login');
+                }
+            } catch (err) {
+                console.error("Layout auth check failed", err);
+            } finally {
+                setLoadingAuth(false);
+            }
+        };
+
+        checkAuth();
+    }, [router]);
+
+    const handleLogout = async () => {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        router.push('/login');
+        router.refresh();
+    };
+
+    if (loadingAuth) {
+        return (
+            <div className="min-h-screen bg-[var(--surface-0)] flex justify-center items-center">
+                <div className="w-10 h-10 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+        );
+    }
+
+    return (
+        <div className="min-h-screen bg-[var(--surface-0)] text-[var(--foreground)] flex">
+            {/* ─── Desktop Sidebar ─── */}
+            <aside className={`hidden md:flex flex-col fixed top-0 left-0 h-screen z-50 transition-all duration-300 ${sidebarOpen ? 'w-56' : 'w-20'} glass-intense border-r border-[var(--glass-border)]`}>
+                {/* Logo */}
+                <div className="flex items-center justify-between p-4 border-b border-[var(--glass-border)]">
+                    <AnimatePresence mode="wait">
+                        {sidebarOpen && (
+                            <motion.span
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="text-xl font-black gradient-text-animated"
+                            >
+                                RateMe
+                            </motion.span>
+                        )}
+                    </AnimatePresence>
+                    <button
+                        onClick={() => setSidebarOpen(p => !p)}
+                        className="p-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            {sidebarOpen
+                                ? <><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" /></>
+                                : <><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" /></>
+                            }
+                        </svg>
+                    </button>
+                </div>
+
+                {/* Nav Links */}
+                <nav className="flex-1 py-6 px-3 space-y-1">
+                    {!isAdmin && navItems.map(item => {
+                        const isActive = pathname === item.href || (item.href === '/profile' && pathname.startsWith('/profile'));
+                        return (
+                            <Link key={item.href} href={item.href}>
+                                <div className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 group relative ${isActive
+                                    ? 'bg-violet-500/10 text-white'
+                                    : 'text-slate-400 hover:text-white hover:bg-white/5'
+                                    }`}>
+                                    {isActive && (
+                                        <motion.div
+                                            layoutId="activeNav"
+                                            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-violet-500 rounded-r-full"
+                                            style={{ boxShadow: '0 0 10px var(--neon-violet), 0 0 20px rgba(139,92,246,0.3)' }}
+                                        />
+                                    )}
+                                    <span className="text-lg">{item.icon}</span>
+                                    <AnimatePresence mode="wait">
+                                        {sidebarOpen && (
+                                            <motion.span
+                                                initial={{ opacity: 0, width: 0 }}
+                                                animate={{ opacity: 1, width: 'auto' }}
+                                                exit={{ opacity: 0, width: 0 }}
+                                                className="text-sm font-semibold whitespace-nowrap overflow-hidden"
+                                            >
+                                                {item.label}
+                                            </motion.span>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+                            </Link>
+                        );
+                    })}
+
+                    {isAdmin && (
+                        <Link href="/admin">
+                            <div className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 relative ${pathname.startsWith('/admin')
+                                ? 'bg-amber-500/10 text-amber-400'
+                                : 'text-amber-600/80 hover:text-amber-400 hover:bg-white/5'
+                                }`}>
+                                {pathname.startsWith('/admin') && (
+                                    <motion.div
+                                        layoutId="activeNav"
+                                        className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[60%] bg-amber-500 rounded-r-full"
+                                        style={{ boxShadow: '0 0 10px var(--neon-amber)' }}
+                                    />
+                                )}
+                                <span className="text-lg">🛡️</span>
+                                <AnimatePresence mode="wait">
+                                    {sidebarOpen && (
+                                        <motion.span
+                                            initial={{ opacity: 0, width: 0 }}
+                                            animate={{ opacity: 1, width: 'auto' }}
+                                            exit={{ opacity: 0, width: 0 }}
+                                            className="text-sm font-bold whitespace-nowrap overflow-hidden"
+                                        >
+                                            Admin
+                                        </motion.span>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+                        </Link>
+                    )}
+                </nav>
+
+                {/* Logout */}
+                <div className="p-3 border-t border-[var(--glass-border)]">
+                    <button
+                        onClick={handleLogout}
+                        className={`flex items-center gap-3 w-full px-3 py-3 rounded-xl text-slate-500 hover:text-red-400 hover:bg-red-500/5 transition-all duration-200`}
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        <AnimatePresence mode="wait">
+                            {sidebarOpen && (
+                                <motion.span
+                                    initial={{ opacity: 0, width: 0 }}
+                                    animate={{ opacity: 1, width: 'auto' }}
+                                    exit={{ opacity: 0, width: 0 }}
+                                    className="text-sm font-medium whitespace-nowrap overflow-hidden"
+                                >
+                                    Logout
+                                </motion.span>
+                            )}
+                        </AnimatePresence>
+                    </button>
+                </div>
+            </aside>
+
+            {/* ─── Main Content Area ─── */}
+            <div className={`flex-1 flex flex-col transition-all duration-300 ${sidebarOpen ? 'md:ml-56' : 'md:ml-20'}`}>
+                {/* Broadcast Banner */}
+                {settings?.broadcastActive && settings.broadcastMessage && (
+                    <div className="bg-gradient-to-r from-violet-600/90 to-cyan-600/90 backdrop-blur-sm text-white px-4 py-2.5 text-center text-sm font-bold flex items-center justify-center gap-2 z-40">
+                        <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                        {settings.broadcastMessage}
+                    </div>
+                )}
+
+                {/* Page Content */}
+                <main className="flex-1 w-full max-w-6xl mx-auto p-6">
+                    {children}
+                </main>
+            </div>
+
+            {/* ─── Mobile Bottom Tab Bar ─── */}
+            <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 glass-intense border-t border-[var(--glass-border)] px-2 py-2">
+                <div className="flex items-center justify-around">
+                    {!isAdmin && navItems.map(item => {
+                        const isActive = pathname === item.href || (item.href === '/profile' && pathname.startsWith('/profile'));
+                        return (
+                            <Link key={item.href} href={item.href}>
+                                <div className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-all ${isActive
+                                    ? 'text-white'
+                                    : 'text-slate-500'
+                                    }`}>
+                                    <span className="text-xl">{item.icon}</span>
+                                    <span className="text-[10px] font-semibold">{item.label}</span>
+                                    {isActive && (
+                                        <motion.div
+                                            layoutId="mobileNav"
+                                            className="absolute bottom-0 w-8 h-[2px] bg-violet-500 rounded-full"
+                                            style={{ boxShadow: '0 0 8px var(--neon-violet)' }}
+                                        />
+                                    )}
+                                </div>
+                            </Link>
+                        );
+                    })}
+
+                    {isAdmin && (
+                        <Link href="/admin">
+                            <div className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl ${pathname.startsWith('/admin') ? 'text-amber-400' : 'text-slate-500'}`}>
+                                <span className="text-xl">🛡️</span>
+                                <span className="text-[10px] font-bold">Admin</span>
+                            </div>
+                        </Link>
+                    )}
+
+                    <button
+                        onClick={handleLogout}
+                        className="flex flex-col items-center gap-1 px-4 py-2 rounded-xl text-slate-500 hover:text-red-400 transition-colors"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                        <span className="text-[10px] font-medium">Exit</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    );
+}
