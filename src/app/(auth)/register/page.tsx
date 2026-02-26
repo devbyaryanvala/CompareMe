@@ -190,19 +190,13 @@ export default function RegisterPage() {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-[var(--surface-0)] p-4 relative overflow-hidden">
-            {/* Background Orbs */}
-            <div className="orb orb-magenta w-[400px] h-[400px] absolute top-[-10%] left-[-5%]" style={{ animationDelay: '0s' }} />
-            <div className="orb orb-cyan w-[350px] h-[350px] absolute bottom-[-10%] right-[-5%]" style={{ animationDelay: '3s' }} />
-
             <motion.div
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
+                transition={{ duration: 0.5, ease: 'easeOut' }}
                 className="w-full max-w-lg relative"
             >
-                <div className="glass-intense neon-border-magenta rounded-2xl p-6 md:p-8 relative overflow-hidden max-h-[85vh] overflow-y-auto scrollbar-hide">
-                    {/* Top glow line */}
-                    <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-pink-500 to-transparent" />
+                <div className="card-elevated rounded-2xl p-6 md:p-8 max-h-[85vh] overflow-y-auto scrollbar-hide">
 
                     <div className="text-center mb-6">
                         <h1 className="text-3xl font-black gradient-text-animated mb-2">
@@ -219,14 +213,14 @@ export default function RegisterPage() {
                                     type="button"
                                     onClick={() => i < step && setStep(i)}
                                     className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center transition-all ${i <= step
-                                        ? 'bg-gradient-to-r from-pink-500 to-violet-500 text-white shadow-lg'
-                                        : 'bg-[var(--surface-2)] text-slate-500'
-                                        } ${i < step ? 'cursor-pointer hover:scale-110' : 'cursor-default'}`}
+                                        ? 'bg-[var(--accent)] text-white'
+                                        : 'bg-[var(--surface-2)] text-[var(--text-muted)]'
+                                        } ${i < step ? 'cursor-pointer hover:opacity-80' : 'cursor-default'}`}
                                 >
                                     {i + 1}
                                 </button>
                                 {i < STEPS.length - 1 && (
-                                    <div className={`w-8 h-0.5 rounded-full transition-colors ${i < step ? 'bg-violet-500' : 'bg-[var(--surface-3)]'}`} />
+                                    <div className={`w-8 h-0.5 rounded-full transition-colors ${i < step ? 'bg-[var(--accent)]' : 'bg-[var(--surface-3)]'}`} />
                                 )}
                             </div>
                         ))}
@@ -407,8 +401,7 @@ export default function RegisterPage() {
                                         <div
                                             className="w-24 h-24 rounded-full overflow-hidden flex items-center justify-center"
                                             style={{
-                                                border: '2px solid var(--neon-magenta)',
-                                                boxShadow: '0 0 20px rgba(236,72,153,0.25)',
+                                                border: '2px solid var(--accent)',
                                                 background: 'var(--surface-1)',
                                             }}
                                         >
@@ -428,14 +421,14 @@ export default function RegisterPage() {
                                             type="file"
                                             accept="image/*"
                                             onChange={handleFileChange}
-                                            className="w-full text-sm text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-magenta-500/10 file:text-pink-400 hover:file:bg-pink-500/20 file:cursor-pointer p-2 glass rounded-xl"
+                                            className="w-full text-sm text-[var(--text-secondary)] file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[var(--accent-muted)] file:text-[var(--accent)] hover:file:opacity-80 file:cursor-pointer p-2 card rounded-xl"
                                         />
                                         <p className="text-[10px] text-slate-500 mt-2">Upload an image from your device (Max 5MB). This is required to play!</p>
                                     </div>
 
                                     <div className="glass rounded-xl p-4 text-center">
                                         <p className="text-xs text-slate-400">
-                                            💡 <span className="font-semibold text-slate-300">Tip:</span> Users with profile photos get rated <span className="text-pink-400 font-bold">3x more</span> often!
+                                            💡 <span className="font-semibold text-[var(--text-primary)]">Tip:</span> Users with profile photos get rated <span className="text-[var(--accent)] font-bold">3x more</span> often!
                                         </p>
                                     </div>
                                 </motion.div>
@@ -456,7 +449,7 @@ export default function RegisterPage() {
                             <button
                                 type="submit"
                                 disabled={isLoading}
-                                className="flex-1 btn-neon btn-neon-magenta py-3 text-sm rounded-xl font-black tracking-wide disabled:opacity-50"
+                                className="flex-1 btn-primary py-3 text-sm rounded-xl font-black tracking-wide disabled:opacity-50"
                             >
                                 {isLoading ? (
                                     <span className="flex items-center justify-center gap-2">
@@ -468,9 +461,9 @@ export default function RegisterPage() {
                         </div>
                     </form>
 
-                    <p className="mt-6 text-center text-slate-500 text-sm">
+                    <p className="mt-6 text-center text-[var(--text-muted)] text-sm">
                         Already in the game?{' '}
-                        <Link href="/login" className="text-pink-400 hover:text-pink-300 font-semibold transition-colors">
+                        <Link href="/login" className="text-[var(--accent)] hover:text-white font-semibold transition-colors">
                             Log In
                         </Link>
                     </p>
@@ -490,15 +483,12 @@ export default function RegisterPage() {
                             initial={{ scale: 0.95, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
                             exit={{ scale: 0.95, opacity: 0 }}
-                            className="bg-[var(--surface-0)] border border-pink-500/30 rounded-2xl p-6 md:p-8 w-full max-w-sm relative overflow-hidden"
-                            style={{ boxShadow: '0 0 40px rgba(236,72,153,0.15)' }}
+                            className="card-elevated rounded-2xl p-6 md:p-8 w-full max-w-sm"
                         >
-                            {/* Top glow */}
-                            <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-pink-500 to-transparent" />
 
                             <h2 className="text-2xl font-black text-white mb-2 text-center">Verify Email</h2>
                             <p className="text-slate-400 text-sm text-center mb-6">
-                                We sent a 6-digit code to <span className="text-pink-400 font-semibold">{formData.email}</span>
+                                We sent a 6-digit code to <span className="text-[var(--accent)] font-semibold">{formData.email}</span>
                             </p>
 
                             {error && (
@@ -514,7 +504,7 @@ export default function RegisterPage() {
                                         maxLength={6}
                                         value={otp}
                                         onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                                        className="w-full bg-[var(--surface-1)] border border-[var(--glass-border)] rounded-xl py-3 px-4 text-center text-3xl font-black text-white tracking-[0.5em] focus:outline-none focus:border-pink-500/50 transition-colors"
+                                        className="w-full bg-[var(--surface-1)] border border-[var(--border)] rounded-xl py-3 px-4 text-center text-3xl font-black text-white tracking-[0.5em] focus:outline-none focus:border-[var(--accent)] transition-colors"
                                         placeholder="000000"
                                         autoFocus
                                     />
@@ -535,7 +525,7 @@ export default function RegisterPage() {
                                     <button
                                         type="submit"
                                         disabled={isLoading || otp.length < 6}
-                                        className="flex-[2] btn-neon btn-neon-magenta py-3 text-sm rounded-xl font-black tracking-wide disabled:opacity-50"
+                                        className="flex-[2] btn-primary py-3 text-sm rounded-xl font-black tracking-wide disabled:opacity-50"
                                     >
                                         {isLoading ? 'Verifying...' : 'Verify & Join'}
                                     </button>

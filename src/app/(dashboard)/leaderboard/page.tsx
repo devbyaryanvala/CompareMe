@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import LeaderboardTabs from './components/LeaderboardTabs';
+import Podium from './components/Podium';
+import TierGroup from './components/TierGroup';
 
 type LeaderboardUser = {
     _id: string;
@@ -10,22 +13,42 @@ type LeaderboardUser = {
     profile_image_url?: string;
     xp: number;
     level: number;
+    rank: number;
+    tier: string;
+};
+
+type Season = {
+    _id: string;
+    name: string;
+    number: number;
+    startDate: string;
+    endDate: string;
+    isActive: boolean;
 };
 
 export default function LeaderboardPage() {
     const [users, setUsers] = useState<LeaderboardUser[]>([]);
+    const [season, setSeason] = useState<Season | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [timeLeft, setTimeLeft] = useState('');
+    const [activeTab, setActiveTab] = useState<'current' | 'history'>('current');
 
     useEffect(() => {
-        async function fetchLeaderboard() {
+        async function fetchData() {
             try {
-                const res = await fetch('/api/users/leaderboard');
-                if (res.ok) {
-                    const data = await res.json();
-                    setUsers(data.leaderboard);
+                const [leaderboardRes, seasonRes] = await Promise.all([
+                    fetch('/api/users/leaderboard'),
+                    fetch('/api/seasons/current')
+                ]);
+
+                if (leaderboardRes.ok && seasonRes.ok) {
+                    const lData = await leaderboardRes.json();
+                    const sData = await seasonRes.json();
+                    setUsers(lData.leaderboard);
+                    setSeason(sData.season);
                 } else {
-                    setError('Failed to fetch leaderboard');
+                    setError('Failed to fetch data');
                 }
             } catch (err) {
                 setError('Error connecting to the server');
@@ -33,15 +56,39 @@ export default function LeaderboardPage() {
                 setLoading(false);
             }
         }
-        fetchLeaderboard();
+        fetchData();
     }, []);
 
-    const getRankStyle = (index: number) => {
-        switch (index) {
-            case 0: return { color: '#fbbf24', glow: '0 0 15px rgba(251,191,36,0.5)', bg: 'rgba(251,191,36,0.08)', border: 'rgba(251,191,36,0.2)', medal: '👑' };
-            case 1: return { color: '#cbd5e1', glow: '0 0 15px rgba(203,213,225,0.4)', bg: 'rgba(203,213,225,0.06)', border: 'rgba(203,213,225,0.15)', medal: '🥈' };
-            case 2: return { color: '#d97706', glow: '0 0 15px rgba(217,119,6,0.4)', bg: 'rgba(217,119,6,0.06)', border: 'rgba(217,119,6,0.15)', medal: '🥉' };
-            default: return { color: '#475569', glow: 'none', bg: 'transparent', border: 'transparent', medal: '' };
+    useEffect(() => {
+        if (!season?.endDate) return;
+
+        const interval = setInterval(() => {
+            const now = new Date().getTime();
+            const distance = new Date(season.endDate).getTime() - now;
+
+            if (distance < 0) {
+                clearInterval(interval);
+                setTimeLeft('SEASON ENDED');
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+
+            setTimeLeft(`${days}d ${hours}h ${minutes}m`);
+        }, 1000);
+
+        return () => clearInterval(interval);
+    }, [season]);
+
+    const getTierStyle = (tier: string) => {
+        switch (tier) {
+            case 'Quantum': return { color: '#d946ef', glow: '0 0 20px rgba(217,70,239,0.5)', bg: 'rgba(217,70,239,0.1)', border: 'rgba(217,70,239,0.3)', icon: '🌌' };
+            case 'Neon': return { color: '#06b6d4', glow: '0 0 15px rgba(6,182,212,0.4)', bg: 'rgba(6,182,212,0.1)', border: 'rgba(6,182,212,0.25)', icon: '⚡' };
+            case 'Gold': return { color: '#fbbf24', glow: '0 0 15px rgba(251,191,36,0.3)', bg: 'rgba(251,191,36,0.08)', border: 'rgba(251,191,36,0.2)', icon: '🏆' };
+            case 'Silver': return { color: '#cbd5e1', glow: 'none', bg: 'rgba(203,213,225,0.05)', border: 'rgba(203,213,225,0.1)', icon: '🥈' };
+            default: return { color: '#b45309', glow: 'none', bg: 'rgba(180,83,9,0.05)', border: 'rgba(180,83,9,0.1)', icon: '🥉' };
         }
     };
 
@@ -49,8 +96,8 @@ export default function LeaderboardPage() {
         return (
             <div className="flex h-[60vh] items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
-                    <div className="w-12 h-12 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-                    <span className="text-sm text-slate-500 font-medium">Loading Ranks...</span>
+                    <div className="w-12 h-12 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+                    <span className="text-sm text-slate-500 font-medium">Loading Arena Data...</span>
                 </div>
             </div>
         );
@@ -58,138 +105,63 @@ export default function LeaderboardPage() {
 
     if (error) return <div className="text-center mt-20 text-red-400">{error}</div>;
 
-    // Separate top 3 and rest
     const top3 = users.slice(0, 3);
-    const rest = users.slice(3);
+    const groupedUsers = users.reduce((acc, user) => {
+        if (!acc[user.tier]) acc[user.tier] = [];
+        acc[user.tier].push(user);
+        return acc;
+    }, {} as Record<string, LeaderboardUser[]>);
+
+    const TIERS_ORDER = ['Quantum', 'Neon', 'Gold', 'Silver', 'Bronze'];
 
     return (
-        <div className="max-w-4xl mx-auto py-6 pb-24 md:pb-6">
-            <div className="text-center mb-10">
+        <div className="max-w-4xl mx-auto py-4 md:py-6 pb-24 md:pb-6">
+
+            {/* Header & Season Info */}
+            <div className="text-center mb-8 relative">
                 <motion.h1
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="text-4xl md:text-5xl font-black gradient-text-animated mb-3"
+                    className="text-4xl md:text-5xl font-black gradient-text-animated uppercase tracking-widest mb-2"
                 >
-                    GLOBAL ARENA
+                    {season?.name || "Global Arena"}
                 </motion.h1>
-                <p className="text-slate-500 text-sm font-medium">The most legendary players, ranked by true influence.</p>
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.2 }}
+                    className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-[var(--border-accent)] bg-[var(--accent-muted)] text-[var(--accent)] text-xs font-bold font-mono"
+                >
+                    <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                    SEASON ENDS IN: {timeLeft || "CALCULATING..."}
+                </motion.div>
             </div>
 
-            {/* Top 3 Podium */}
-            {top3.length > 0 && (
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 }}
-                    className="flex items-end justify-center gap-3 md:gap-4 mb-10 px-2"
-                >
-                    {/* Reorder: 2nd, 1st, 3rd for podium layout */}
-                    {[top3[1], top3[0], top3[2]].filter(Boolean).map((user, displayIdx) => {
-                        const actualRank = displayIdx === 0 ? 1 : displayIdx === 1 ? 0 : 2;
-                        const style = getRankStyle(actualRank);
-                        const isFirst = actualRank === 0;
+            <LeaderboardTabs activeTab={activeTab} setActiveTab={setActiveTab} />
 
-                        return (
-                            <motion.div
-                                key={user._id}
-                                initial={{ opacity: 0, y: 30 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.3 + displayIdx * 0.1 }}
-                                className={`flex flex-col items-center glass rounded-2xl p-4 md:p-5 ${isFirst ? 'pb-6 md:pb-8 -mt-4' : ''}`}
-                                style={{
-                                    borderColor: style.border,
-                                    background: style.bg,
-                                    boxShadow: style.glow,
-                                    width: isFirst ? '160px' : '140px',
-                                }}
-                            >
-                                {/* Medal */}
-                                <span className="text-2xl md:text-3xl mb-2">{style.medal}</span>
+            {activeTab === 'current' ? (
+                <div className="space-y-12">
+                    <Podium top3={top3} getTierStyle={getTierStyle} />
 
-                                {/* Avatar */}
-                                <div
-                                    className={`${isFirst ? 'w-16 h-16 md:w-20 md:h-20' : 'w-12 h-12 md:w-14 md:h-14'} rounded-full overflow-hidden border-2 mb-3`}
-                                    style={{ borderColor: style.color, boxShadow: `0 0 12px ${style.color}40` }}
-                                >
-                                    {user.profile_image_url ? (
-                                        <img src={user.profile_image_url} alt={user.username} className="w-full h-full object-cover" />
-                                    ) : (
-                                        <div className="w-full h-full bg-[var(--surface-2)] flex items-center justify-center font-bold text-slate-400 text-sm">
-                                            {user.username.substring(0, 2).toUpperCase()}
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Name */}
-                                <p className={`font-bold text-white text-center leading-tight ${isFirst ? 'text-sm md:text-base' : 'text-xs md:text-sm'}`}>
-                                    {user.display_name || user.username}
-                                </p>
-                                <p className="text-[10px] text-violet-400 font-medium mt-0.5">@{user.username}</p>
-
-                                {/* XP */}
-                                <div className="mt-3">
-                                    <p className="font-black text-lg md:text-xl" style={{ color: style.color }}>{user.xp.toLocaleString()}</p>
-                                    <p className="text-[10px] text-slate-500 text-center font-medium">XP</p>
-                                </div>
-                            </motion.div>
-                        );
-                    })}
-                </motion.div>
-            )}
-
-            {/* Remaining Players */}
-            {rest.length > 0 && (
-                <div className="glass neon-border-violet rounded-2xl overflow-hidden p-1.5">
-                    {/* Header */}
-                    <div className="grid grid-cols-12 gap-3 px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-[0.15em]">
-                        <div className="col-span-1 text-center">#</div>
-                        <div className="col-span-6 md:col-span-5">Player</div>
-                        <div className="col-span-2 text-center hidden md:block">Level</div>
-                        <div className="col-span-5 md:col-span-4 text-right">Total XP</div>
-                    </div>
-
-                    <div className="space-y-1">
-                        {rest.map((user, index) => (
-                            <motion.div
-                                key={user._id}
-                                initial={{ opacity: 0, x: -10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.4 + index * 0.03 }}
-                                className="grid grid-cols-12 gap-3 items-center p-3 rounded-xl hover:bg-white/[0.03] transition-all duration-200 group"
-                            >
-                                <div className="col-span-1 text-center font-bold text-slate-600 text-sm">
-                                    {index + 4}
-                                </div>
-
-                                <div className="col-span-6 md:col-span-5 flex items-center gap-3">
-                                    <div className="w-9 h-9 rounded-full overflow-hidden border border-[var(--surface-3)] group-hover:border-violet-500/30 transition-colors">
-                                        {user.profile_image_url ? (
-                                            <img src={user.profile_image_url} alt={user.username} className="w-full h-full object-cover" />
-                                        ) : (
-                                            <div className="w-full h-full bg-[var(--surface-2)] flex items-center justify-center font-bold text-slate-500 text-[10px]">
-                                                {user.username.substring(0, 2).toUpperCase()}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <p className="font-semibold text-white text-sm">{user.display_name || user.username}</p>
-                                        <p className="text-[10px] text-violet-400/70">@{user.username}</p>
-                                    </div>
-                                </div>
-
-                                <div className="col-span-2 text-center hidden md:flex items-center justify-center">
-                                    <div className="px-2.5 py-0.5 bg-violet-500/10 border border-violet-500/20 text-violet-400 rounded-full text-xs font-bold">
-                                        ★ {user.level}
-                                    </div>
-                                </div>
-
-                                <div className="col-span-5 md:col-span-4 text-right">
-                                    <p className="text-base font-black text-white">{user.xp.toLocaleString()}</p>
-                                    <p className="text-[10px] text-slate-600 font-medium">XP</p>
-                                </div>
-                            </motion.div>
+                    {/* Grouped by Tier */}
+                    <div className="space-y-8">
+                        {TIERS_ORDER.map(tier => (
+                            <TierGroup
+                                key={tier}
+                                tier={tier}
+                                groupedUsers={groupedUsers}
+                                getTierStyle={getTierStyle}
+                            />
                         ))}
                     </div>
+                </div>
+            ) : (
+                <div className="text-center py-20">
+                    <span className="text-6xl mb-6 block drop-shadow-[0_0_20px_rgba(139,92,246,0.3)]">🏛️</span>
+                    <h2 className="text-2xl font-black text-white mb-3">Hall of Fame</h2>
+                    <p className="text-slate-400 text-sm max-w-sm mx-auto leading-relaxed">
+                        Past season champions, legendary rivalries, and undisputed tier kings will be immortalized here soon.
+                    </p>
                 </div>
             )}
         </div>

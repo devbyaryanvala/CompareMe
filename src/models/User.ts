@@ -20,6 +20,11 @@ export interface IUser extends Document {
     status: 'active' | 'suspended' | 'banned';
     xp: number;
     level: number;
+    blocked_users: mongoose.Types.ObjectId[];
+    badges: {
+        badge: mongoose.Types.ObjectId;
+        awardedAt: Date;
+    }[];
     createdAt: Date;
     updatedAt: Date;
 }
@@ -41,10 +46,17 @@ const UserSchema: Schema = new Schema(
         height: { type: String },
         vibe_tags: [{ type: String }],
         music_taste: [{ type: String }],
-        role: { type: String, enum: ['user', 'admin'], default: 'user' }, // Added role field with enum and default
-        status: { type: String, enum: ['active', 'suspended', 'banned'], default: 'active' }, // Added moderation status
+        role: { type: String, enum: ['user', 'admin'], default: 'user' },
+        status: { type: String, enum: ['active', 'suspended', 'banned'], default: 'active' },
         xp: { type: Number, default: 0 },
         level: { type: Number, default: 1 },
+        blocked_users: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+        badges: [
+            {
+                badge: { type: Schema.Types.ObjectId, ref: 'Badge' },
+                awardedAt: { type: Date, default: Date.now }
+            }
+        ],
     },
     { timestamps: true }
 );

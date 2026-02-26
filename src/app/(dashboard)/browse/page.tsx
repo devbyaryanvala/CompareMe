@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import ProfileCard from './components/ProfileCard';
+import ProfileLightbox from './components/ProfileLightbox';
+import ReportModal from './components/ReportModal';
+import FlameMeter from './components/FlameMeter';
 
-type UserProfile = {
+export type UserProfile = {
     _id: string;
     username: string;
     display_name?: string;
@@ -17,6 +21,10 @@ type UserProfile = {
     looking_for?: string;
     height?: string;
     level: number;
+    badges?: Array<{
+        badge: { _id: string; name: string; icon: string; rarity: string; text?: string };
+        awardedAt: string;
+    }>;
 };
 
 type Ratings = Record<string, { user1: number; user2: number }>;
@@ -40,6 +48,88 @@ export default function BrowsePage() {
         Object.fromEntries(PARAMETERS.map(p => [p.name, { user1: 3, user2: 3 }]));
 
     const [ratings, setRatings] = useState<Ratings>(defaultRatings());
+
+    // Block & Report State
+    const [reportModalOpen, setReportModalOpen] = useState(false);
+    const [reportedUserId, setReportedUserId] = useState<string | null>(null);
+    const [reportReason, setReportReason] = useState('Inappropriate Profile Photo');
+    const [reportContext, setReportContext] = useState('');
+    const [blockingId, setBlockingId] = useState<string | null>(null);
+    const [isReporting, setIsReporting] = useState(false);
+    const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+    const [lightboxProfile, setLightboxProfile] = useState<UserProfile | null>(null);
+
+    const toggleMenu = (userId: string, e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpenMenuId(openMenuId === userId ? null : userId);
+    };
+
+    const skipPairForever = () => {
+        const next = profiles.slice(2);
+        setProfiles(next);
+        if (next.length < 2) {
+            fetchProfiles(next);
+        }
+    };
+
+    const handleBlock = async (userId: string) => {
+        if (!confirm('Are you sure you want to block this user? They will no longer appear in your arena.')) return;
+        setBlockingId(userId);
+        try {
+            const res = await fetch('/api/users/block', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ targetUserId: userId })
+            });
+            if (res.ok) {
+                // Remove the current pair since one of them is blocked
+                skipPairForever();
+            } else {
+                alert('Failed to block user');
+            }
+        } catch (e) {
+            alert('Error blocking user');
+        } finally {
+            setBlockingId(null);
+            setOpenMenuId(null);
+        }
+    };
+
+    const openReportModal = (userId: string) => {
+        setReportedUserId(userId);
+        setReportModalOpen(true);
+        setOpenMenuId(null);
+    };
+
+    const handleReportSubmit = async () => {
+        if (!reportedUserId) return;
+        setIsReporting(true);
+        try {
+            const res = await fetch('/api/reports', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    reportedUserId,
+                    reason: reportReason,
+                    context: reportContext
+                })
+            });
+            if (res.ok) {
+                alert('Report submitted successfully. Our team will review it shortly.');
+                setReportModalOpen(false);
+                setReportReason('Inappropriate Profile Photo');
+                setReportContext('');
+                skipPairForever();
+            } else {
+                alert('Failed to submit report');
+            }
+        } catch (e) {
+            alert('Error submitting report');
+        } finally {
+            setIsReporting(false);
+        }
+    };
 
     useEffect(() => {
         fetchProfiles();
@@ -144,7 +234,7 @@ export default function BrowsePage() {
         return (
             <div className="flex h-[60vh] items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
-                    <div className="w-12 h-12 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-10 h-10 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
                     <span className="text-sm text-slate-500 font-medium">Loading Arena...</span>
                 </div>
             </div>
@@ -156,7 +246,7 @@ export default function BrowsePage() {
     if (profiles.length < 2) {
         return (
             <div className="flex flex-col items-center justify-center h-[60vh] gap-6 px-4">
-                <div className="glass neon-border-violet rounded-2xl p-8 md:p-10 text-center max-w-md w-full">
+                <div className="card rounded-2xl p-8 md:p-10 text-center max-w-md w-full">
                     <div className="text-5xl mb-4">🏟️</div>
                     <h2 className="text-xl md:text-2xl font-bold text-white mb-2">The arena is empty!</h2>
                     <p className="text-slate-400 text-sm mb-6">Wait for more players to join, or check back later.</p>
@@ -170,97 +260,26 @@ export default function BrowsePage() {
 
     const { 0: user1, 1: user2 } = profiles;
 
-    const ProfileCard = ({ profile, side }: { profile: UserProfile, side: 'left' | 'right' }) => (
-        <div className={`relative overflow-hidden min-h-[140px] md:min-h-[180px] w-full md:flex-1 ${side === 'left'
-            ? 'rounded-t-2xl md:rounded-t-none md:rounded-l-2xl'
-            : 'rounded-b-2xl md:rounded-b-none md:rounded-r-2xl'
-            }`}>
-            {profile.profile_image_url ? (
-                <img src={profile.profile_image_url} alt={profile.username} className="w-full h-full object-cover opacity-50 hover:opacity-80 transition-opacity duration-500 absolute inset-0" />
-            ) : (
-                <div className={`w-full h-full flex items-center justify-center text-5xl md:text-6xl font-black ${side === 'left' ? 'text-cyan-900/30' : 'text-pink-900/30'} bg-[var(--surface-1)] absolute inset-0`}>
-                    {profile.username.charAt(0).toUpperCase()}
-                </div>
-            )}
-            <div className={`absolute bottom-0 w-full p-3 ${side === 'right' ? 'md:pl-8' : ''} bg-gradient-to-t ${side === 'left' ? 'from-cyan-950/90' : 'from-pink-950/90'} to-transparent`}>
-                <h2 className="text-sm md:text-lg font-bold text-white mb-0.5 drop-shadow-lg truncate">
-                    {profile.display_name || profile.username}
-                </h2>
-                <div className="flex flex-wrap gap-x-2 gap-y-0.5 items-center text-[9px] md:text-[10px] text-white/80 font-medium mb-1 drop-shadow-md">
-                    {profile.occupation && <span className="truncate max-w-[100px] md:max-w-[120px]">💼 {profile.occupation}</span>}
-                    {profile.height && <span>📏 {profile.height}</span>}
-                    {profile.looking_for && <span>🎯 {profile.looking_for.charAt(0).toUpperCase() + profile.looking_for.slice(1)}</span>}
-                </div>
-                <div className="flex gap-2 items-center text-xs text-slate-300 drop-shadow-md">
-                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${side === 'left' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' : 'bg-pink-500/20 text-pink-300 border border-pink-500/30'}`}>
-                        Lvl {profile.level}
-                    </span>
-                    {profile.age && <span className="text-slate-400">{profile.age} yr</span>}
-                </div>
-            </div>
-        </div>
-    );
-
-    const FlameMeter = ({ value, onChange, color }: { value: number; onChange: (v: number) => void; color: 'cyan' | 'pink' }) => {
-        const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-        const [burstIndex, setBurstIndex] = useState<number | null>(null);
-
-        const colorVars = color === 'cyan'
-            ? { active: '#06b6d4', glow: 'rgba(6,182,212,0.6)', dim: 'rgba(6,182,212,0.15)', burstColor: '#22d3ee' }
-            : { active: '#ec4899', glow: 'rgba(236,72,153,0.6)', dim: 'rgba(236,72,153,0.15)', burstColor: '#f472b6' };
-
-        const handleClick = (index: number) => {
-            onChange(index);
-            setBurstIndex(index);
-            setTimeout(() => setBurstIndex(null), 600);
-        };
-
-        const displayValue = hoverIndex !== null ? hoverIndex : value;
-
-        return (
-            <div className="flex items-center justify-center">
-                {[1, 2, 3, 4, 5].map((i) => {
-                    const isActive = i <= displayValue;
-                    const isSelected = i <= value && hoverIndex === null;
-                    const isBurst = burstIndex !== null && i <= burstIndex;
-
-                    return (
-                        <button
-                            key={i}
-                            type="button"
-                            onClick={() => handleClick(i)}
-                            onMouseEnter={() => setHoverIndex(i)}
-                            onMouseLeave={() => setHoverIndex(null)}
-                            className="relative p-[3px] md:p-1 cursor-pointer transition-transform duration-150 hover:scale-125 active:scale-110 focus:outline-none"
-                            style={{ filter: isActive ? `drop-shadow(0 0 6px ${colorVars.glow})` : 'none' }}
-                        >
-                            {isBurst && (
-                                <span
-                                    className="flame-burst"
-                                    style={{ '--burst-color': colorVars.burstColor } as React.CSSProperties}
-                                />
-                            )}
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                viewBox="0 0 24 24"
-                                className={`w-[14px] h-[14px] md:w-6 md:h-6 transition-all duration-200 ${isSelected ? 'flame-pulse' : ''}`}
-                                fill={isActive ? colorVars.active : colorVars.dim}
-                                stroke={isActive ? colorVars.active : 'rgba(148,163,184,0.25)'}
-                                strokeWidth="1"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            >
-                                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
-                            </svg>
-                        </button>
-                    );
-                })}
-            </div>
-        );
-    };
-
     return (
         <div className="max-w-3xl mx-auto relative flex flex-col items-center py-2 px-1 md:px-4 pb-36 md:pb-4">
+
+            <ProfileLightbox
+                profile={lightboxProfile}
+                isOpen={!!lightboxProfile}
+                onClose={() => setLightboxProfile(null)}
+            />
+
+            <ReportModal
+                isOpen={reportModalOpen}
+                onClose={() => setReportModalOpen(false)}
+                reportReason={reportReason}
+                setReportReason={setReportReason}
+                reportContext={reportContext}
+                setReportContext={setReportContext}
+                isReporting={isReporting}
+                onSubmit={handleReportSubmit}
+            />
+
             <AnimatePresence mode="popLayout">
                 <motion.div
                     key={`${user1._id}-${user2._id}`}
@@ -273,10 +292,19 @@ export default function BrowsePage() {
                     {/* Profiles Header — stacked on mobile, side-by-side on desktop */}
                     {/* Desktop: side-by-side with skewed VS divider */}
                     <div className="hidden md:flex w-full rounded-2xl overflow-hidden relative glass" style={{ border: 'none' }}>
-                        <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-cyan-500 to-cyan-500/0 z-10" style={{ boxShadow: '0 0 20px rgba(6,182,212,0.4)' }} />
-                        <div className="absolute inset-y-0 right-0 w-1 bg-gradient-to-b from-pink-500 to-pink-500/0 z-10" style={{ boxShadow: '0 0 20px rgba(236,72,153,0.4)' }} />
+                        <div className="absolute inset-y-0 left-0 w-[2px] bg-[var(--accent)] z-10" />
+                        <div className="absolute inset-y-0 right-0 w-[2px] bg-[var(--accent)] z-10" />
 
-                        <ProfileCard profile={user1} side="left" />
+                        <ProfileCard
+                            profile={user1}
+                            side="left"
+                            openMenuId={openMenuId}
+                            toggleMenu={toggleMenu}
+                            openReportModal={openReportModal}
+                            handleBlock={handleBlock}
+                            blockingId={blockingId}
+                            onImageClick={setLightboxProfile}
+                        />
 
                         <div className="w-14 bg-[var(--surface-0)] flex items-center justify-center relative z-10 -mx-7 skew-x-[-8deg]">
                             <motion.div
@@ -284,22 +312,38 @@ export default function BrowsePage() {
                                 transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
                                 className="skew-x-[8deg] w-11 h-11 rounded-full flex items-center justify-center"
                                 style={{
-                                    background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-violet), var(--neon-magenta))',
-                                    boxShadow: '0 0 20px rgba(139,92,246,0.5), 0 0 40px rgba(139,92,246,0.2)'
+                                    background: 'var(--accent)',
                                 }}
                             >
                                 <span className="font-black italic text-white text-sm">VS</span>
                             </motion.div>
                         </div>
 
-                        <ProfileCard profile={user2} side="right" />
+                        <ProfileCard
+                            profile={user2}
+                            side="right"
+                            openMenuId={openMenuId}
+                            toggleMenu={toggleMenu}
+                            openReportModal={openReportModal}
+                            handleBlock={handleBlock}
+                            blockingId={blockingId}
+                            onImageClick={setLightboxProfile}
+                        />
                     </div>
 
                     {/* Mobile: stacked vertically with VS badge between */}
                     <div className="md:hidden flex flex-col items-center w-full gap-0">
-                        <div className="w-full rounded-t-2xl overflow-hidden glass" style={{ border: 'none' }}>
-                            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 to-cyan-500/0 z-10" style={{ boxShadow: '0 0 20px rgba(6,182,212,0.4)' }} />
-                            <ProfileCard profile={user1} side="left" />
+                        <div className="w-full rounded-t-2xl overflow-hidden card" style={{ border: 'none' }}>
+                            <ProfileCard
+                                profile={user1}
+                                side="left"
+                                openMenuId={openMenuId}
+                                toggleMenu={toggleMenu}
+                                openReportModal={openReportModal}
+                                handleBlock={handleBlock}
+                                blockingId={blockingId}
+                                onImageClick={setLightboxProfile}
+                            />
                         </div>
 
                         <div className="relative z-20 -my-5">
@@ -308,29 +352,36 @@ export default function BrowsePage() {
                                 transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
                                 className="w-10 h-10 rounded-full flex items-center justify-center"
                                 style={{
-                                    background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-violet), var(--neon-magenta))',
-                                    boxShadow: '0 0 20px rgba(139,92,246,0.5), 0 0 40px rgba(139,92,246,0.2)'
+                                    background: 'var(--accent)',
                                 }}
                             >
                                 <span className="font-black italic text-white text-xs">VS</span>
                             </motion.div>
                         </div>
 
-                        <div className="w-full rounded-b-2xl overflow-hidden glass" style={{ border: 'none' }}>
-                            <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-pink-500/0 to-pink-500 z-10" style={{ boxShadow: '0 0 20px rgba(236,72,153,0.4)' }} />
-                            <ProfileCard profile={user2} side="right" />
+                        <div className="w-full rounded-b-2xl overflow-hidden card" style={{ border: 'none' }}>
+                            <ProfileCard
+                                profile={user2}
+                                side="right"
+                                openMenuId={openMenuId}
+                                toggleMenu={toggleMenu}
+                                openReportModal={openReportModal}
+                                handleBlock={handleBlock}
+                                blockingId={blockingId}
+                                onImageClick={setLightboxProfile}
+                            />
                         </div>
                     </div>
 
                     {/* Rating Section */}
-                    <div className="glass neon-border-violet rounded-2xl p-2 md:p-5 w-full mx-auto flex flex-col gap-1">
+                    <div className="card rounded-2xl p-2 md:p-5 w-full mx-auto flex flex-col gap-1">
                         <h3 className="text-center font-bold text-slate-500 uppercase tracking-[0.2em] text-[10px] mb-1 md:mb-2">Rate Each Player</h3>
 
                         {/* Column Headers */}
                         <div className="grid grid-cols-[56px_1fr_1fr] md:grid-cols-[100px_1fr_1fr] gap-1 md:gap-2 items-center px-1">
                             <div />
-                            <div className="text-center text-[8px] md:text-[11px] font-bold text-cyan-400 uppercase tracking-wider truncate">{user1.display_name || user1.username}</div>
-                            <div className="text-center text-[8px] md:text-[11px] font-bold text-pink-400 uppercase tracking-wider truncate">{user2.display_name || user2.username}</div>
+                            <div className="text-center text-[8px] md:text-[11px] font-bold text-[var(--accent)] uppercase tracking-wider truncate">{user1.display_name || user1.username}</div>
+                            <div className="text-center text-[8px] md:text-[11px] font-bold text-[var(--accent-secondary)] uppercase tracking-wider truncate">{user2.display_name || user2.username}</div>
                         </div>
 
                         <div className="flex flex-col gap-0.5 md:gap-2">

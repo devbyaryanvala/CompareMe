@@ -34,17 +34,11 @@ export default function MaintenancePage() {
 
     return (
         <div className="min-h-screen bg-[var(--surface-0)] flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
-            {/* Background Orbs */}
-            <div className="orb orb-violet w-[400px] h-[400px] absolute top-[-15%] left-[-10%]" style={{ animationDelay: '0s' }} />
-            <div className="orb orb-cyan w-[300px] h-[300px] absolute bottom-[-10%] right-[-5%]" style={{ animationDelay: '4s' }} />
-
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="glass-intense neon-border-violet p-10 rounded-2xl max-w-md relative overflow-hidden"
+                className="card-elevated p-10 rounded-2xl max-w-md"
             >
-                {/* Top neon line */}
-                <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
 
                 {/* Warning Icon */}
                 <motion.div
@@ -54,7 +48,6 @@ export default function MaintenancePage() {
                     style={{
                         background: 'rgba(245,158,11,0.08)',
                         border: '1px solid rgba(245,158,11,0.2)',
-                        boxShadow: '0 0 20px rgba(245,158,11,0.1)',
                     }}
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500">

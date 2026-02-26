@@ -15,8 +15,8 @@ export async function POST(req: NextRequest) {
         await dbConnect();
 
         await Notification.updateMany(
-            { user_id: payload.userId, seen: false },
-            { $set: { seen: true } }
+            { recipient: payload.userId, read: false },
+            { $set: { read: true } }
         );
 
         return NextResponse.json({ success: true }, { status: 200 });

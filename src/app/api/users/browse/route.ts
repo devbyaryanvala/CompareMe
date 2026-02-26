@@ -4,7 +4,9 @@ import type { NextRequest } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
 import Comparison from '@/models/Comparison';
+import Report from '@/models/Report';
 import mongoose from 'mongoose';
+import '@/models/Badge';
 
 export async function GET(req: NextRequest) {
     try {
@@ -23,6 +25,17 @@ export async function GET(req: NextRequest) {
             return response;
         }
 
+        // Fetch users blocked by pending photo reports
+        const pendingPhotoReports = await Report.find({ reason: 'Inappropriate Profile Photo', status: 'Pending' }).select('reportedUser');
+        const blockedByPhotoReportIds = pendingPhotoReports.map(r => r.reportedUser);
+
+        // Combine all excluded IDs
+        const excludedIds = [
+            new mongoose.Types.ObjectId(payload.userId),
+            ...(currentUser.blocked_users || []),
+            ...blockedByPhotoReportIds
+        ];
+
         // Fetch past comparisons to avoid showing the exact SAME PAIR to the SAME RATER twice
         const pastComparisons = await Comparison.find({ rater_id: payload.userId }).select('user1_id user2_id');
         const pastPairSets = new Set(
@@ -38,7 +51,8 @@ export async function GET(req: NextRequest) {
         const randomUsers = await User.aggregate([
             {
                 $match: {
-                    _id: { $ne: new mongoose.Types.ObjectId(payload.userId) },
+                    _id: { $nin: excludedIds },
+                    blocked_users: { $ne: new mongoose.Types.ObjectId(payload.userId) },
                     role: { $ne: 'admin' },
                     status: { $nin: ['banned', 'suspended'] }
                 }
@@ -76,7 +90,12 @@ export async function GET(req: NextRequest) {
             if (validProfiles.length >= 10) break;
         }
 
-        return NextResponse.json({ profiles: validProfiles }, { status: 200 });
+        const populatedProfiles = await User.populate(validProfiles, {
+            path: 'badges.badge',
+            select: 'name icon rarity text'
+        });
+
+        return NextResponse.json({ profiles: populatedProfiles }, { status: 200 });
     } catch (error) {
         console.error('Browse API error:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

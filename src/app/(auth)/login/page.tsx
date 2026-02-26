@@ -40,19 +40,13 @@ export default function LoginPage() {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-[var(--surface-0)] p-4 relative overflow-hidden">
-            {/* Background Orbs */}
-            <div className="orb orb-violet w-[400px] h-[400px] absolute top-[-10%] right-[-5%]" style={{ animationDelay: '0s' }} />
-            <div className="orb orb-cyan w-[350px] h-[350px] absolute bottom-[-10%] left-[-5%]" style={{ animationDelay: '3s' }} />
-
             <motion.div
-                initial={{ opacity: 0, y: 30 }}
+                initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: 'easeOut' }}
+                transition={{ duration: 0.5, ease: 'easeOut' }}
                 className="w-full max-w-md relative"
             >
-                <div className="glass-intense neon-border-violet rounded-2xl p-8 relative overflow-hidden">
-                    {/* Top glow line */}
-                    <div className="absolute top-0 left-0 w-full h-[2px] bg-gradient-to-r from-transparent via-violet-500 to-transparent" />
+                <div className="card-elevated rounded-2xl p-8">
 
                     <div className="text-center mb-8">
                         <h1 className="text-4xl font-black gradient-text-animated mb-2">
@@ -113,9 +107,9 @@ export default function LoginPage() {
                         </button>
                     </form>
 
-                    <p className="mt-8 text-center text-slate-500 text-sm">
+                    <p className="mt-8 text-center text-[var(--text-muted)] text-sm">
                         Don&apos;t have an account?{' '}
-                        <Link href="/register" className="text-violet-400 hover:text-violet-300 font-semibold transition-colors">
+                        <Link href="/register" className="text-[var(--accent)] hover:text-white font-semibold transition-colors">
                             Create Profile
                         </Link>
                     </p>

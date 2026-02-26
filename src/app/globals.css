@@ -1,26 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --background: #030712;
-  --foreground: #e2e8f0;
+  /* ── Core palette ── */
+  --background: #0c0f17;
+  --foreground: #e4e7ec;
 
-  /* Neon palette */
-  --neon-cyan: #06b6d4;
-  --neon-violet: #8b5cf6;
-  --neon-magenta: #ec4899;
-  --neon-green: #10b981;
-  --neon-amber: #f59e0b;
+  /* Accent — used sparingly on interactive elements */
+  --accent: #7c5cfc;
+  --accent-hover: #6a4ce6;
+  --accent-muted: rgba(124, 92, 252, 0.12);
+  --accent-secondary: #3ecfb4;
+  --accent-secondary-muted: rgba(62, 207, 180, 0.12);
 
-  /* Glass */
-  --glass-bg: rgba(15, 23, 42, 0.6);
-  --glass-border: rgba(148, 163, 184, 0.08);
-  --glass-highlight: rgba(255, 255, 255, 0.03);
+  /* Surfaces — layered depth */
+  --surface-0: #0c0f17;
+  --surface-1: #141721;
+  --surface-2: #1c2030;
+  --surface-3: #2a2e3d;
 
-  /* Surfaces */
-  --surface-0: #030712;
-  --surface-1: #0f172a;
-  --surface-2: #1e293b;
-  --surface-3: #334155;
+  /* Text hierarchy */
+  --text-primary: #f0f2f5;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+
+  /* Borders */
+  --border: rgba(255, 255, 255, 0.06);
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  --border-accent: rgba(124, 92, 252, 0.25);
 }
 
 @theme inline {
@@ -28,21 +34,18 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-outfit), var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-  --color-neon-cyan: var(--neon-cyan);
-  --color-neon-violet: var(--neon-violet);
-  --color-neon-magenta: var(--neon-magenta);
-  --color-neon-green: var(--neon-green);
-  --color-neon-amber: var(--neon-amber);
+  --color-accent: var(--accent);
+  --color-accent-secondary: var(--accent-secondary);
 }
 
 /* ───────── Scrollbar ───────── */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--surface-0);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -51,7 +54,7 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--neon-violet);
+  background: var(--text-muted);
 }
 
 /* ───────── Base ───────── */
@@ -78,32 +81,6 @@ body {
 }
 
 /* ───────── Keyframes ───────── */
-@keyframes glow-pulse {
-
-  0%,
-  100% {
-    opacity: 0.6;
-    filter: blur(60px);
-  }
-
-  50% {
-    opacity: 1;
-    filter: blur(80px);
-  }
-}
-
-@keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-
-  50% {
-    transform: translateY(-20px) scale(1.05);
-  }
-}
-
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
@@ -114,32 +91,10 @@ body {
   }
 }
 
-@keyframes gradient-shift {
-
-  0%,
-  100% {
-    background-position: 0% 50%;
-  }
-
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-@keyframes neon-border-spin {
-  0% {
-    --angle: 0deg;
-  }
-
-  100% {
-    --angle: 360deg;
-  }
-}
-
 @keyframes slide-up {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(12px);
   }
 
   to {
@@ -158,137 +113,137 @@ body {
   }
 }
 
-@keyframes pulse-ring {
-  0% {
-    transform: scale(0.95);
-    opacity: 0.7;
-  }
-
-  50% {
-    transform: scale(1.05);
-    opacity: 1;
-  }
-
-  100% {
-    transform: scale(0.95);
-    opacity: 0.7;
-  }
-}
-
-@keyframes count-up-glow {
-  0% {
-    text-shadow: 0 0 4px currentColor;
-  }
-
-  50% {
-    text-shadow: 0 0 20px currentColor, 0 0 40px currentColor;
-  }
-
-  100% {
-    text-shadow: 0 0 4px currentColor;
-  }
-}
-
-@keyframes glitch {
+@keyframes gentle-pulse {
 
   0%,
   100% {
-    transform: translate(0);
+    opacity: 0.7;
   }
 
-  20% {
-    transform: translate(-2px, 2px);
-  }
-
-  40% {
-    transform: translate(2px, -2px);
-  }
-
-  60% {
-    transform: translate(-1px, -1px);
-  }
-
-  80% {
-    transform: translate(1px, 1px);
+  50% {
+    opacity: 1;
   }
 }
 
-/* ───────── Utility classes ───────── */
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
 
-/* Glassmorphic card */
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ───────── Card styles ───────── */
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.card-elevated {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+}
+
+/* Legacy compat — glass maps to card now */
 .glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--glass-border);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
 }
 
 .glass-intense {
-  background: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
 }
 
-/* Neon text */
+/* Legacy compat — neon borders map to subtle accent borders */
+.neon-border-cyan,
+.neon-border-violet,
+.neon-border-magenta,
+.neon-border-pink {
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+/* Legacy compat — neon text maps to accent color */
+.neon-text-cyan,
+.neon-text-violet,
+.neon-text-magenta {
+  text-shadow: none;
+}
+
 .neon-text-cyan {
-  color: var(--neon-cyan);
-  text-shadow: 0 0 7px var(--neon-cyan), 0 0 30px rgba(6, 182, 212, 0.3);
+  color: var(--accent-secondary);
 }
 
 .neon-text-violet {
-  color: var(--neon-violet);
-  text-shadow: 0 0 7px var(--neon-violet), 0 0 30px rgba(139, 92, 246, 0.3);
+  color: var(--accent);
 }
 
 .neon-text-magenta {
-  color: var(--neon-magenta);
-  text-shadow: 0 0 7px var(--neon-magenta), 0 0 30px rgba(236, 72, 153, 0.3);
+  color: #e879a0;
 }
 
-/* Neon borders */
-.neon-border-cyan {
-  border: 1px solid rgba(6, 182, 212, 0.3);
-  box-shadow: 0 0 15px rgba(6, 182, 212, 0.1), inset 0 0 15px rgba(6, 182, 212, 0.05);
-}
-
-.neon-border-violet {
-  border: 1px solid rgba(139, 92, 246, 0.3);
-  box-shadow: 0 0 15px rgba(139, 92, 246, 0.1), inset 0 0 15px rgba(139, 92, 246, 0.05);
-}
-
-.neon-border-magenta {
-  border: 1px solid rgba(236, 72, 153, 0.3);
-  box-shadow: 0 0 15px rgba(236, 72, 153, 0.1), inset 0 0 15px rgba(236, 72, 153, 0.05);
-}
-
-/* Animated gradient text */
+/* Gradient text — subtle, no animation */
 .gradient-text-animated {
-  background: linear-gradient(90deg, var(--neon-cyan), var(--neon-violet), var(--neon-magenta), var(--neon-cyan));
-  background-size: 300% 100%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+  background-size: 100% 100%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  animation: gradient-shift 4s ease infinite;
+  animation: none;
 }
 
-/* Neon glow button */
-.btn-neon {
-  position: relative;
-  background: linear-gradient(135deg, var(--neon-cyan), var(--neon-violet));
+/* ───────── Buttons ───────── */
+.btn-primary {
+  background: var(--accent);
   color: white;
   font-weight: 700;
   border: none;
   border-radius: 12px;
   padding: 12px 28px;
   cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Legacy compat */
+.btn-neon {
+  background: var(--accent);
+  color: white;
+  font-weight: 700;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 28px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: none;
 }
 
 .btn-neon:hover {
-  box-shadow: 0 0 30px rgba(139, 92, 246, 0.5), 0 0 60px rgba(6, 182, 212, 0.2);
-  transform: translateY(-2px);
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 20px rgba(124, 92, 252, 0.2);
 }
 
 .btn-neon:active {
@@ -296,81 +251,83 @@ body {
 }
 
 .btn-neon:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
 }
 
 .btn-neon-magenta {
-  background: linear-gradient(135deg, var(--neon-magenta), var(--neon-violet));
-  box-shadow: 0 0 20px rgba(236, 72, 153, 0.3);
+  background: linear-gradient(135deg, #e879a0, var(--accent));
+  box-shadow: none;
 }
 
 .btn-neon-magenta:hover {
-  box-shadow: 0 0 30px rgba(236, 72, 153, 0.5), 0 0 60px rgba(139, 92, 246, 0.2);
+  box-shadow: 0 4px 20px rgba(232, 121, 160, 0.15);
 }
 
-/* Neon input */
-.input-neon {
+/* ───────── Inputs ───────── */
+.input-neon,
+.input-clean {
   width: 100%;
   padding: 12px 16px;
-  background: var(--surface-1);
+  background: var(--surface-2);
   border: 1px solid var(--surface-3);
   color: var(--foreground);
   border-radius: 10px;
   outline: none;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 
-.input-neon:focus {
-  border-color: var(--neon-violet);
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15), 0 0 20px rgba(139, 92, 246, 0.1);
+.input-neon:focus,
+.input-clean:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-muted);
 }
 
-.input-neon::placeholder {
-  color: #475569;
+.input-neon::placeholder,
+.input-clean::placeholder {
+  color: var(--text-muted);
 }
 
-/* Background orbs */
+/* ───────── Background orbs — now very subtle ───────── */
 .orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
-  mix-blend-mode: screen;
-  animation: float 8s ease-in-out infinite;
+  filter: blur(100px);
+  opacity: 0.08;
   pointer-events: none;
 }
 
 .orb-cyan {
-  background: rgba(6, 182, 212, 0.15);
+  background: var(--accent-secondary);
 }
 
 .orb-violet {
-  background: rgba(139, 92, 246, 0.15);
+  background: var(--accent);
 }
 
 .orb-magenta {
-  background: rgba(236, 72, 153, 0.15);
+  background: #e879a0;
 }
 
-/* Shimmer skeleton */
+/* ───────── Skeleton shimmer ───────── */
 .skeleton-shimmer {
   background: linear-gradient(90deg, var(--surface-1) 25%, var(--surface-2) 50%, var(--surface-1) 75%);
   background-size: 400% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
-/* Animate slide-up on load */
+/* ───────── Animations ───────── */
 .animate-slide-up {
-  animation: slide-up 0.5s ease forwards;
+  animation: slide-up 0.4s ease forwards;
 }
 
 .animate-fade-in {
-  animation: fade-in 0.4s ease forwards;
+  animation: fade-in 0.3s ease forwards;
 }
 
-/* Active nav indicator */
+/* ───────── Active nav indicator — clean accent bar ───────── */
 .nav-active {
   position: relative;
 }
@@ -382,35 +339,32 @@ body {
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
-  height: 60%;
-  background: var(--neon-violet);
+  height: 55%;
+  background: var(--accent);
   border-radius: 0 4px 4px 0;
-  box-shadow: 0 0 10px var(--neon-violet), 0 0 20px rgba(139, 92, 246, 0.3);
 }
 
-/* ───────── Flame Meter ───────── */
+/* ───────── Flame Meter — refined ───────── */
 @keyframes flame-pulse-anim {
 
   0%,
   100% {
     transform: scale(1);
-    filter: brightness(1);
   }
 
   50% {
-    transform: scale(1.12);
-    filter: brightness(1.3);
+    transform: scale(1.08);
   }
 }
 
 @keyframes flame-burst-ring {
   0% {
     transform: translate(-50%, -50%) scale(0.3);
-    opacity: 1;
+    opacity: 0.8;
   }
 
   100% {
-    transform: translate(-50%, -50%) scale(2.5);
+    transform: translate(-50%, -50%) scale(2);
     opacity: 0;
   }
 }
@@ -426,8 +380,8 @@ body {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid var(--burst-color, #f472b6);
+  border: 2px solid var(--burst-color, var(--accent));
   pointer-events: none;
-  animation: flame-burst-ring 0.6s ease-out forwards;
+  animation: flame-burst-ring 0.5s ease-out forwards;
   z-index: 10;
 }

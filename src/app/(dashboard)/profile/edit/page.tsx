@@ -187,7 +187,7 @@ export default function EditProfilePage() {
     if (loading) {
         return (
             <div className="flex h-[60vh] items-center justify-center">
-                <div className="w-12 h-12 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+                <div className="w-12 h-12 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
             </div>
         );
     }
@@ -198,9 +198,7 @@ export default function EditProfilePage() {
             animate={{ opacity: 1, y: 0 }}
             className="max-w-2xl mx-auto pb-24 md:pb-6"
         >
-            <div className="glass neon-border-violet rounded-2xl p-8 relative overflow-hidden">
-                {/* Top glow line */}
-                <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-violet-500/50 to-transparent" />
+            <div className="card-elevated rounded-2xl p-8">
 
                 <h1 className="text-2xl font-black text-white mb-6 flex items-center gap-2">
                     <span className="text-violet-400">✏️</span> Edit Profile
@@ -212,8 +210,7 @@ export default function EditProfilePage() {
                         <div
                             className="w-20 h-20 rounded-full overflow-hidden"
                             style={{
-                                border: '2px solid var(--neon-violet)',
-                                boxShadow: '0 0 15px rgba(139,92,246,0.25)',
+                                border: '2px solid var(--accent)',
                             }}
                         >
                             <img src={formData.profile_image_url} alt="Preview" className="w-full h-full object-cover" />
@@ -222,7 +219,7 @@ export default function EditProfilePage() {
                 )}
 
                 {error && (
-                    <div className="mb-6 p-4 glass rounded-xl text-red-300 text-sm" style={{ borderColor: 'rgba(239,68,68,0.3)' }}>
+                    <div className="mb-6 p-4 card rounded-xl text-red-300 text-sm" style={{ borderColor: 'rgba(239,68,68,0.2)' }}>
                         {error}
                     </div>
                 )}
@@ -368,12 +365,12 @@ export default function EditProfilePage() {
                             type="file"
                             accept="image/*"
                             onChange={handleFileChange}
-                            className="w-full text-sm text-slate-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-violet-500/10 file:text-violet-400 hover:file:bg-violet-500/20 file:cursor-pointer p-2 glass rounded-xl"
+                            className="w-full text-sm text-[var(--text-secondary)] file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[var(--accent-muted)] file:text-[var(--accent)] hover:file:opacity-80 file:cursor-pointer p-2 card rounded-xl"
                         />
                         <p className="text-[10px] text-slate-500 mt-2">Upload an image from your device (Max 5MB). Existing photo is kept if left empty.</p>
                     </div>
 
-                    <div className="flex justify-end gap-3 mt-8 pt-5 border-t border-[var(--glass-border)]">
+                    <div className="flex justify-end gap-3 mt-8 pt-5 border-t border-[var(--border)]">
                         <button
                             type="button"
                             onClick={() => router.back()}

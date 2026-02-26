@@ -2,6 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import ReportsTab from './components/ReportsTab';
+import UserManagementTab from './components/UserManagementTab';
+import ActivityTab from './components/ActivityTab';
+import SystemControlsTab from './components/SystemControlsTab';
+import BadgesTab from './components/BadgesTab';
+import ModerationModal from './components/ModerationModal';
+import GranularActivityModal from './components/GranularActivityModal';
+import ConfirmActionModal from './components/ConfirmActionModal';
 
 export default function AdminDashboardPage() {
     const router = useRouter();
@@ -9,8 +17,14 @@ export default function AdminDashboardPage() {
     const [stats, setStats] = useState({ totalUsers: 0, totalComparisons: 0, avgComparisonsPerUser: '0' });
     const [users, setUsers] = useState<any[]>([]);
     const [activity, setActivity] = useState<any[]>([]);
-    const [activeTab, setActiveTab] = useState<'users' | 'activity' | 'system'>('users');
+    const [reports, setReports] = useState<any[]>([]);
+    const [activeTab, setActiveTab] = useState<'users' | 'activity' | 'system' | 'badges' | 'reports'>('users');
     const [settings, setSettings] = useState<any>(null);
+    const [currentSeason, setCurrentSeason] = useState<any>(null);
+    const [badges, setBadges] = useState<any[]>([]);
+    const [newBadgeData, setNewBadgeData] = useState({ name: '', description: '', icon: '', rarity: 'Common' });
+    const [creatingBadge, setCreatingBadge] = useState(false);
+    const [awardingBadgeParams, setAwardingBadgeParams] = useState<{ userId: string, badgeId: string } | null>(null);
     const [savingSettings, setSavingSettings] = useState(false);
     const [error, setError] = useState('');
     const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -28,11 +42,14 @@ export default function AdminDashboardPage() {
         setLoading(true);
         setError('');
         try {
-            const [statsRes, usersRes, activityRes, settingsRes] = await Promise.all([
+            const [statsRes, usersRes, activityRes, settingsRes, badgesRes, reportsRes, seasonRes] = await Promise.all([
                 fetch('/api/admin/stats'),
                 fetch('/api/admin/users'),
                 fetch('/api/admin/activity'),
-                fetch('/api/settings')
+                fetch('/api/settings'),
+                fetch('/api/admin/badges'),
+                fetch('/api/admin/reports'),
+                fetch('/api/seasons/current')
             ]);
 
             if (statsRes.status === 403 || usersRes.status === 403) {
@@ -40,16 +57,22 @@ export default function AdminDashboardPage() {
                 return;
             }
 
-            if (statsRes.ok && usersRes.ok && activityRes.ok && settingsRes.ok) {
+            if (statsRes.ok && usersRes.ok && activityRes.ok && settingsRes.ok && badgesRes.ok && reportsRes.ok) {
                 const statsData = await statsRes.json();
                 const usersData = await usersRes.json();
                 const activityData = await activityRes.json();
                 const settingsData = await settingsRes.json();
+                const badgesData = await badgesRes.json();
+                const reportsData = await reportsRes.json();
+                const seasonData = await seasonRes.json();
 
                 setStats(statsData.stats);
                 setUsers(usersData.users);
                 setActivity(activityData.activity);
                 setSettings(settingsData.settings);
+                setBadges(badgesData.badges);
+                setReports(reportsData.reports || []);
+                setCurrentSeason(seasonData.season);
             } else {
                 setError('Failed to fetch admin data');
             }
@@ -57,6 +80,24 @@ export default function AdminDashboardPage() {
             setError('An error occurred loading the dashboard');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleUpdateReportStatus = async (id: string, status: string) => {
+        try {
+            const res = await fetch(`/api/admin/reports/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            if (res.ok) {
+                setReports(prev => prev.map(r => r._id === id ? { ...r, status } : r));
+            } else {
+                alert('Failed to update report status');
+            }
+        } catch (error) {
+            console.error(error);
+            alert('Error updating report');
         }
     };
 
@@ -256,6 +297,95 @@ export default function AdminDashboardPage() {
         });
     };
 
+    const handleForceEndSeason = () => {
+        setConfirmAction({
+            message: 'Force End Season & Reset All Ranks?',
+            subtext: "This will instantly end the current season, snapshot everyone's score into the Hall of Fame, reset all players to Level 1 / 0 XP, and start a new 30-day season.",
+            onConfirm: async () => {
+                try {
+                    const newSeasonName = prompt("Enter a name for the NEW season:", `Season ${currentSeason ? currentSeason.number + 1 : 2}`);
+                    if (!newSeasonName) return;
+
+                    const res = await fetch('/api/admin/seasons', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ newSeasonName, durationDays: 30 })
+                    });
+
+                    if (res.ok) {
+                        alert('Season ended successfully. Ranks have been reset.');
+                        await fetchAdminData();
+                    } else {
+                        const data = await res.json();
+                        alert(`Error: ${data.error}`);
+                    }
+                } catch (err) { alert('Error ending season'); }
+            }
+        });
+    };
+
+    const handleUpdateSeasonEnd = async (newEndDate: string) => {
+        try {
+            const res = await fetch('/api/admin/seasons', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ newEndDate })
+            });
+            if (res.ok) {
+                await fetchAdminData();
+                alert('Season end date updated.');
+            } else {
+                alert('Failed to update season.');
+            }
+        } catch (error) {
+            alert('Error updating season');
+        }
+    };
+
+    const handleCreateBadge = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setCreatingBadge(true);
+        try {
+            const res = await fetch('/api/admin/badges', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newBadgeData)
+            });
+            if (res.ok) {
+                alert('Badge created!');
+                setNewBadgeData({ name: '', description: '', icon: '', rarity: 'Common' });
+                await fetchAdminData();
+            } else {
+                const data = await res.json();
+                alert(`Error: ${data.error}`);
+            }
+        } catch (err) {
+            alert('Error creating badge');
+        } finally {
+            setCreatingBadge(false);
+        }
+    };
+
+    const handleAwardBadge = async () => {
+        if (!awardingBadgeParams || !awardingBadgeParams.badgeId) return;
+        try {
+            const res = await fetch('/api/admin/badges/award', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(awardingBadgeParams)
+            });
+            if (res.ok) {
+                alert('Badge awarded to user successfully!');
+                setAwardingBadgeParams(null);
+            } else {
+                const data = await res.json();
+                alert(`Error: ${data.error}`);
+            }
+        } catch (err) {
+            alert('Error awarding badge');
+        }
+    };
+
     if (loading) {
         return (
             <div className="flex h-[60vh] items-center justify-center">
@@ -310,432 +440,80 @@ export default function AdminDashboardPage() {
                 >
                     System Controls
                 </button>
+                <button
+                    onClick={() => setActiveTab('badges')}
+                    className={`pb-3 px-2 text-sm font-bold uppercase tracking-wider transition-colors border-b-2 ${activeTab === 'badges' ? 'border-amber-500 text-amber-500' : 'border-transparent text-gray-500 hover:text-gray-300'}`}
+                >
+                    Badges
+                </button>
+                <div className="flex-1" />
+                <button
+                    onClick={() => setActiveTab('reports')}
+                    className={`pb-3 px-4 text-sm font-bold uppercase tracking-wider transition-colors border-b-2 flex items-center gap-2 ${activeTab === 'reports' ? 'border-red-500 text-red-500 bg-red-500/10 rounded-t-lg' : 'border-transparent text-red-400 hover:text-red-300'}`}
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></svg>
+                    Reports {reports.filter(r => r.status === 'Pending').length > 0 && <span className="bg-red-500 text-white rounded-full px-2 py-0.5 text-[10px] ml-1">{reports.filter(r => r.status === 'Pending').length}</span>}
+                </button>
             </div>
 
-            {activeTab === 'activity' ? (
-                <div className="bg-gray-900 rounded-2xl border border-gray-800 shadow-xl overflow-hidden p-6">
-                    <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-                        Global Firehose
-                    </h2>
-                    <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
-                        {activity.map((item) => (
-                            <div key={item._id} className="bg-gray-800 rounded-lg p-4 border border-gray-700 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center border border-blue-500/30">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-                                    </div>
-                                    <div>
-                                        <p className="text-gray-300 text-sm">
-                                            <span className="font-bold text-white">{item.rater_id?.username || 'Unknown'}</span> compared{' '}
-                                            <span className="font-bold text-amber-400">{item.user1_id?.username || 'Unknown'}</span> vs{' '}
-                                            <span className="font-bold text-amber-400">{item.user2_id?.username || 'Unknown'}</span>
-                                        </p>
-                                        <p className="text-xs text-gray-500 mt-1">
-                                            Winner: <span className="font-bold text-green-400">{item.winner_id?.username || 'Unknown'}</span>
-                                            <span className="mx-2">•</span>
-                                            {new Date(item.createdAt).toLocaleString()}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                        {activity.length === 0 && (
-                            <div className="text-center py-10 text-gray-500 italic">No activity recorded yet.</div>
-                        )}
-                    </div>
-                </div>
+            {activeTab === 'reports' ? (
+                <ReportsTab reports={reports} onUpdateStatus={handleUpdateReportStatus} />
+            ) : activeTab === 'activity' ? (
+                <ActivityTab activity={activity} />
             ) : activeTab === 'system' && settings ? (
-                <div className="bg-gray-900 rounded-2xl border border-gray-800 shadow-xl overflow-hidden p-6">
-                    <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-purple-400"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                        Global System Settings
-                    </h2>
-
-                    <div className="space-y-8 max-w-2xl">
-                        {/* Maintenance Mode */}
-                        <div className="bg-gray-800/50 p-6 rounded-xl border border-gray-700">
-                            <div className="flex items-center justify-between mb-2">
-                                <div>
-                                    <h3 className="font-bold text-white text-lg">Maintenance Mode</h3>
-                                    <p className="text-gray-400 text-sm">Lock out all non-admin users and display a maintenance screen.</p>
-                                </div>
-                                <button
-                                    onClick={() => handleSettingsUpdate({ maintenanceMode: !settings.maintenanceMode })}
-                                    disabled={savingSettings}
-                                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${settings.maintenanceMode ? 'bg-amber-500' : 'bg-gray-600'}`}
-                                >
-                                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${settings.maintenanceMode ? 'translate-x-6' : 'translate-x-1'}`} />
-                                </button>
-                            </div>
-                            {settings.maintenanceMode && (
-                                <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded text-amber-500 text-sm">
-                                    ⚠️ Maintenance mode is currently active. Only administrators can access the platform.
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Broadcast Message */}
-                        <div className="bg-gray-800/50 p-6 rounded-xl border border-gray-700">
-                            <div className="flex items-center justify-between mb-4">
-                                <div>
-                                    <h3 className="font-bold text-white text-lg">Global Broadcast</h3>
-                                    <p className="text-gray-400 text-sm">Display an announcement banner to all users across the platform.</p>
-                                </div>
-                                <button
-                                    onClick={() => handleSettingsUpdate({ broadcastActive: !settings.broadcastActive })}
-                                    disabled={savingSettings}
-                                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${settings.broadcastActive ? 'bg-indigo-500' : 'bg-gray-600'}`}
-                                >
-                                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${settings.broadcastActive ? 'translate-x-6' : 'translate-x-1'}`} />
-                                </button>
-                            </div>
-
-                            <div className="space-y-3">
-                                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">Announcement Text</label>
-                                <textarea
-                                    id="broadcast-msg"
-                                    defaultValue={settings.broadcastMessage}
-                                    className="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none transition-all placeholder-gray-600 min-h-[100px]"
-                                    placeholder="Enter the broadcast message..."
-                                />
-                                <button
-                                    onClick={() => handleSettingsUpdate({ broadcastMessage: (document.getElementById('broadcast-msg') as HTMLTextAreaElement).value })}
-                                    disabled={savingSettings}
-                                    className="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded transition-colors disabled:opacity-50"
-                                >
-                                    {savingSettings ? 'Saving...' : 'Update Message'}
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Data Export */}
-                        <div className="bg-gray-800/50 p-6 rounded-xl border border-gray-700">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <h3 className="font-bold text-white text-lg">Data Export</h3>
-                                    <p className="text-gray-400 text-sm">Download a complete JSON backup of all users and comparisons.</p>
-                                </div>
-                                <button
-                                    onClick={handleExportData}
-                                    className="bg-emerald-600 hover:bg-emerald-500 flex items-center gap-2 text-white font-bold py-2 px-4 rounded transition-colors"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                    Export JSON
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Dangerous Wipe Action */}
-                        <div className="bg-red-950/20 p-6 rounded-xl border border-red-900/50">
-                            <div className="flex items-center justify-between">
-                                <div>
-                                    <h3 className="font-bold text-red-500 text-lg flex items-center gap-2">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                                        Danger Zone
-                                    </h3>
-                                    <p className="text-gray-400 text-sm">Permanently delete all comparison history and reset all player XP. <br />You should <span className="text-emerald-500 font-bold">Export JSON</span> before doing this.</p>
-                                </div>
-                                <button
-                                    onClick={handleWipeData}
-                                    className="bg-red-600/20 text-red-500 border border-red-500/30 hover:bg-red-600 hover:text-white flex items-center gap-2 font-bold py-2 px-4 rounded transition-colors"
-                                >
-                                    Wipe Platform Data
-                                </button>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
+                <SystemControlsTab
+                    settings={settings}
+                    savingSettings={savingSettings}
+                    currentSeason={currentSeason}
+                    handleSettingsUpdate={handleSettingsUpdate}
+                    handleExportData={handleExportData}
+                    handleWipeData={handleWipeData}
+                    handleForceEndSeason={handleForceEndSeason}
+                    handleUpdateSeasonEnd={handleUpdateSeasonEnd}
+                />
+            ) : activeTab === 'badges' ? (
+                <BadgesTab
+                    badges={badges}
+                    newBadgeData={newBadgeData}
+                    setNewBadgeData={setNewBadgeData}
+                    creatingBadge={creatingBadge}
+                    handleCreateBadge={handleCreateBadge}
+                />
             ) : (
-                <div className="bg-gray-900 rounded-2xl border border-gray-800 shadow-xl overflow-hidden p-6">
-                    <div className="flex items-center justify-between mb-6">
-                        <h2 className="text-xl font-bold flex items-center gap-2">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-                            User Management
-                        </h2>
-                        <span className="px-3 py-1 bg-gray-800 text-xs font-bold rounded-full text-gray-400">{users.length} Records</span>
-                    </div>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm text-left">
-                            <thead className="text-xs text-gray-400 uppercase bg-gray-900/50 border-b border-gray-800 font-bold tracking-wider">
-                                <tr>
-                                    <th scope="col" className="px-6 py-4">Username</th>
-                                    <th scope="col" className="px-6 py-4">Email</th>
-                                    <th scope="col" className="px-6 py-4 text-center">Level / XP</th>
-                                    <th scope="col" className="px-6 py-4 text-center">Role</th>
-                                    <th scope="col" className="px-6 py-4">Created At</th>
-                                    <th scope="col" className="px-6 py-4 text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {users.map((user) => {
-                                    const isSuperadmin = user.email === 'admin@user.com';
-                                    return (
-                                        <tr key={user._id} className="border-b border-gray-800/50 hover:bg-gray-800/20 transition-colors">
-                                            <td className="px-6 py-4 font-medium text-white whitespace-nowrap">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-10 h-10 rounded-full bg-gray-800 overflow-hidden flex items-center justify-center border border-gray-700">
-                                                        {user.profile_image_url ? (
-                                                            <img src={user.profile_image_url} alt={user.username} className="w-full h-full object-cover" />
-                                                        ) : (
-                                                            <span className="text-gray-500 font-bold">{user.username.charAt(0).toUpperCase()}</span>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex flex-col">
-                                                        <span>{user.username} {isSuperadmin && <span className="text-amber-500 text-xs ml-1" title="Superadmin">👑</span>}</span>
-                                                        {user.display_name && <span className="text-xs text-gray-500">{user.display_name}</span>}
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 text-gray-400">{user.email}</td>
-                                            <td className="px-6 py-4 text-center">
-                                                <div className="flex items-center justify-center gap-2">
-                                                    <span className="bg-purple-900/30 text-purple-400 border border-purple-800/50 px-2 py-0.5 rounded text-xs">Lvl {user.level}</span>
-                                                    <span className="text-gray-500 text-xs">{user.xp} XP</span>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 text-center">
-                                                {user.role === 'admin' ? (
-                                                    <span className="bg-amber-500/10 text-amber-500 border border-amber-500/20 px-2 py-1 rounded shadow-sm text-xs font-bold uppercase tracking-wide">Admin</span>
-                                                ) : (
-                                                    <span className="text-gray-500 text-xs">User</span>
-                                                )}
-                                            </td>
-                                            <td className="px-6 py-4 text-gray-500 text-xs">
-                                                {new Date(user.createdAt).toLocaleDateString()}
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                {!isSuperadmin ? (
-                                                    <div className="flex items-center justify-end gap-2">
-                                                        <button
-                                                            onClick={() => handleViewActivity(user)}
-                                                            className="text-emerald-400 hover:text-white bg-emerald-400/10 hover:bg-emerald-500 font-medium px-3 py-1.5 rounded transition-colors border border-emerald-500/20 hover:border-emerald-500 text-xs flex items-center gap-1"
-                                                        >
-                                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
-                                                            Activity
-                                                        </button>
-
-                                                        <button
-                                                            onClick={() => handleRoleChange(user._id, user.role, user.username)}
-                                                            className={`px-3 py-1.5 rounded transition-colors text-xs font-medium border ${user.role === 'admin'
-                                                                ? 'text-amber-400 bg-amber-400/10 border-amber-500/20 hover:bg-amber-500 hover:text-white hover:border-amber-500'
-                                                                : 'text-blue-400 bg-blue-400/10 border-blue-500/20 hover:bg-blue-500 hover:text-white hover:border-blue-500'
-                                                                }`}
-                                                        >
-                                                            {user.role === 'admin' ? 'Remove Admin' : 'Make Admin'}
-                                                        </button>
-
-                                                        <button
-                                                            onClick={() => setModeratingUser(user)}
-                                                            className="text-purple-400 hover:text-white bg-purple-400/10 hover:bg-purple-500 font-medium px-3 py-1.5 rounded transition-colors border border-purple-500/20 hover:border-purple-500 text-xs"
-                                                        >
-                                                            Moderate
-                                                        </button>
-
-                                                        <button
-                                                            onClick={() => handleDeleteUser(user._id, user.username)}
-                                                            disabled={deletingId === user._id}
-                                                            className="text-red-400 hover:text-white bg-red-400/10 hover:bg-red-500 font-medium px-3 py-1.5 rounded transition-colors border border-red-500/20 hover:border-red-500 disabled:opacity-50 text-xs"
-                                                        >
-                                                            {deletingId === user._id ? 'Deleting...' : 'Delete'}
-                                                        </button>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-xs text-amber-600/50 block px-3 py-1.5 font-bold uppercase tracking-wide">Protected</span>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    )
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+                <UserManagementTab
+                    users={users}
+                    handleViewActivity={handleViewActivity}
+                    handleRoleChange={handleRoleChange}
+                    setModeratingUser={setModeratingUser}
+                    handleDeleteUser={handleDeleteUser}
+                    deletingId={deletingId}
+                />
             )}
 
-            {/* Moderation Modal */}
-            {moderatingUser && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-                    <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-md shadow-2xl relative">
-                        <button
-                            onClick={() => setModeratingUser(null)}
-                            className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                        </button>
+            <ModerationModal
+                moderatingUser={moderatingUser}
+                setModeratingUser={setModeratingUser}
+                handleStatusChange={handleStatusChange}
+                handleStatsUpdate={handleStatsUpdate}
+                handleProfileWipe={handleProfileWipe}
+                badges={badges}
+                awardingBadgeParams={awardingBadgeParams}
+                setAwardingBadgeParams={setAwardingBadgeParams}
+                handleAwardBadge={handleAwardBadge}
+            />
 
-                        <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                            <span className="text-purple-400">Moderate:</span> {moderatingUser.username}
-                        </h3>
-                        <p className="text-gray-400 text-sm mb-6 border-b border-gray-800 pb-4">
-                            Take administrative action on this user's account.
-                        </p>
+            <GranularActivityModal
+                viewingActivityUser={viewingActivityUser}
+                setViewingActivityUser={setViewingActivityUser}
+                userActivity={userActivity}
+                setUserActivity={setUserActivity}
+                loadingActivity={loadingActivity}
+            />
 
-                        <div className="space-y-6">
-                            {/* Status Control */}
-                            <div>
-                                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Account Status</label>
-                                <div className="flex gap-2">
-                                    {['active', 'suspended', 'banned'].map((status) => (
-                                        <button
-                                            key={status}
-                                            onClick={() => handleStatusChange(moderatingUser._id, status)}
-                                            className={`flex-1 py-2 text-sm font-bold rounded capitalize border transition-colors ${moderatingUser.status === status
-                                                ? status === 'active' ? 'bg-green-500/20 text-green-400 border-green-500/50'
-                                                    : status === 'suspended' ? 'bg-amber-500/20 text-amber-400 border-amber-500/50'
-                                                        : 'bg-red-500/20 text-red-400 border-red-500/50'
-                                                : 'bg-gray-800 text-gray-400 border-gray-700 hover:bg-gray-700'
-                                                }`}
-                                        >
-                                            {status}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Stats Control */}
-                            <div>
-                                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Manual Stats Override</label>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="text-xs text-gray-500 block mb-1">Level</label>
-                                        <input
-                                            id="mod-level"
-                                            type="number"
-                                            defaultValue={moderatingUser.level}
-                                            className="w-full bg-gray-950 border border-gray-800 rounded px-3 py-2 text-white focus:outline-none focus:border-purple-500"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="text-xs text-gray-500 block mb-1">XP</label>
-                                        <input
-                                            id="mod-xp"
-                                            type="number"
-                                            defaultValue={moderatingUser.xp}
-                                            className="w-full bg-gray-950 border border-gray-800 rounded px-3 py-2 text-white focus:outline-none focus:border-purple-500"
-                                        />
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={() => handleStatsUpdate(
-                                        moderatingUser._id,
-                                        parseInt((document.getElementById('mod-xp') as HTMLInputElement).value),
-                                        parseInt((document.getElementById('mod-level') as HTMLInputElement).value)
-                                    )}
-                                    className="w-full mt-3 bg-gray-800 hover:bg-gray-700 text-white font-medium py-2 rounded transition-colors text-sm"
-                                >
-                                    Force Update Stats
-                                </button>
-                            </div>
-
-                            {/* Profile Control */}
-                            <div className="pt-4 border-t border-gray-800">
-                                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Profile Actions</label>
-                                <button
-                                    onClick={() => handleProfileWipe(moderatingUser._id)}
-                                    className="w-full text-left px-4 py-3 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 rounded text-red-400 text-sm transition-colors flex items-center justify-between"
-                                >
-                                    <span>Wipe Profile Details</span>
-                                    <span className="text-xs text-red-500/70 opacity-75">Removes bio, avatar, display name</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Granular Activity Modal */}
-            {
-                viewingActivityUser && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-                        <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-2xl shadow-2xl relative max-h-[90vh] flex flex-col">
-                            <button
-                                onClick={() => { setViewingActivityUser(null); setUserActivity([]); }}
-                                className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                            </button>
-
-                            <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-400"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></svg>
-                                Activity Log: {viewingActivityUser.username}
-                            </h3>
-                            <p className="text-gray-400 text-sm mb-6 border-b border-gray-800 pb-4">
-                                Recent comparisons this user has rated or been featured in.
-                            </p>
-
-                            <div className="overflow-y-auto flex-1 custom-scrollbar pr-2 space-y-3">
-                                {loadingActivity ? (
-                                    <div className="flex justify-center py-10">
-                                        <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-                                    </div>
-                                ) : userActivity.length > 0 ? (
-                                    userActivity.map((item) => {
-                                        const isRater = item.rater_id?._id === viewingActivityUser._id;
-                                        const isSubject = (item.user1_id?._id === viewingActivityUser._id) || (item.user2_id?._id === viewingActivityUser._id);
-
-                                        return (
-                                            <div key={item._id} className="bg-gray-800 rounded-lg p-3 mx-1 my-1 border border-gray-700 text-sm flex gap-3">
-                                                <div className="mt-1">
-                                                    {isRater ? (
-                                                        <span className="bg-blue-500/20 text-blue-400 border border-blue-500/30 text-[10px] px-1.5 py-0.5 rounded uppercase font-bold tracking-wider">Rated</span>
-                                                    ) : isSubject ? (
-                                                        <span className="bg-purple-500/20 text-purple-400 border border-purple-500/30 text-[10px] px-1.5 py-0.5 rounded uppercase font-bold tracking-wider">Subject</span>
-                                                    ) : null}
-                                                </div>
-                                                <div className="flex-1">
-                                                    <p className="text-gray-300">
-                                                        <span className="font-bold text-white">{item.rater_id?.username || 'Unknown'}</span> compared{' '}
-                                                        <span className="font-bold text-amber-400">{item.user1_id?.username || 'Unknown'}</span> vs{' '}
-                                                        <span className="font-bold text-amber-400">{item.user2_id?.username || 'Unknown'}</span>
-                                                    </p>
-                                                    <div className="flex items-center justify-between mt-1 text-xs text-gray-500">
-                                                        <span>Winner: <span className="font-bold text-green-400">{item.winner_id?.username || 'Unknown'}</span></span>
-                                                        <span>{new Date(item.createdAt).toLocaleString()}</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )
-                                    })
-                                ) : (
-                                    <div className="text-center py-10 text-gray-500 italic">No activity recorded for this user yet.</div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-            {/* Global Custom Confirm Modal */}
-            {confirmAction && (
-                <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-                    <div className="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl relative mt-[-10vh]">
-                        <h3 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                            <span className="text-amber-500">⚠</span> Confirm Action
-                        </h3>
-                        <p className="text-gray-300 mb-2">{confirmAction.message}</p>
-                        {confirmAction.subtext && <p className="text-gray-500 text-sm mb-6">{confirmAction.subtext}</p>}
-
-                        <div className="flex gap-3 mt-8">
-                            <button
-                                onClick={() => setConfirmAction(null)}
-                                className="flex-1 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white font-medium rounded-lg transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={async () => {
-                                    await confirmAction.onConfirm();
-                                    setConfirmAction(null);
-                                }}
-                                className="flex-1 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg transition-colors shadow-lg shadow-amber-500/20"
-                            >
-                                Confirm
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmActionModal
+                confirmAction={confirmAction}
+                setConfirmAction={setConfirmAction}
+            />
         </div>
     );
 }

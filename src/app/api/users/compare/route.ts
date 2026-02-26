@@ -104,8 +104,20 @@ export async function POST(req: NextRequest) {
         };
 
         await Notification.insertMany([
-            { user_id: user1_id, category: getTopCategory(user1Ratings) },
-            { user_id: user2_id, category: getTopCategory(user2Ratings) },
+            {
+                recipient: user1_id,
+                type: 'RatingReceived',
+                title: 'New Rating Received!',
+                message: `Someone thinks highly of your ${getTopCategory(user1Ratings)}!`,
+                read: false
+            },
+            {
+                recipient: user2_id,
+                type: 'RatingReceived',
+                title: 'New Rating Received!',
+                message: `Someone thinks highly of your ${getTopCategory(user2Ratings)}!`,
+                read: false
+            }
         ]);
 
         // Gamification: XP based on average rating received

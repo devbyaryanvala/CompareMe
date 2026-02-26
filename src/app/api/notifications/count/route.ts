@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
         await dbConnect();
 
-        const count = await Notification.countDocuments({ user_id: payload.userId, seen: false });
+        const count = await Notification.countDocuments({ recipient: payload.userId, read: false });
 
         return NextResponse.json({ count }, { status: 200 });
     } catch (error) {

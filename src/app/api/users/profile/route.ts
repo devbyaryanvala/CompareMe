@@ -3,6 +3,7 @@ import { verifyToken } from '@/lib/auth';
 import type { NextRequest } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
+import Badge from '@/models/Badge';
 
 export async function GET(req: NextRequest) {
     try {
@@ -18,14 +19,18 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        await dbConnect();
-        const user = await User.findById(payload.userId).select('-password');
+        const user = await User.findById(payload.userId)
+            .populate('blocked_users', 'username display_name profile_image_url')
+            .populate('badges.badge', 'name description icon rarity')
+            .select('-password');
 
         if (!user) {
             return NextResponse.json({ error: 'User not found' }, { status: 404 });
         }
 
-        return NextResponse.json({ user }, { status: 200 });
+        const allBadges = await Badge.find().sort({ createdAt: 1 });
+
+        return NextResponse.json({ user, allBadges }, { status: 200 });
     } catch (error) {
         console.error('Profile GET error:', error);
         return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

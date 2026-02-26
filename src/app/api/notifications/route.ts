@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
         await dbConnect();
 
-        const notifications = await Notification.find({ user_id: payload.userId })
+        const notifications = await Notification.find({ recipient: payload.userId })
             .sort({ createdAt: -1 })
             .limit(50)
             .lean();

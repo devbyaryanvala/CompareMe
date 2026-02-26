@@ -9,6 +9,7 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
 export interface TokenPayload {
     userId: string;
     username: string;
+    role?: string;
 }
 
 export const signToken = (payload: TokenPayload): string => {
