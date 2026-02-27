@@ -30,15 +30,37 @@
 - **Frontend:** [Next.js](https://nextjs.org/) (App Router), [React 19](https://react.dev/), [Tailwind CSS 4](https://tailwindcss.com/)
 - **Animations:** [Framer Motion](https://www.framer.com/motion/)
 - **Backend:** Next.js Serverless API Routes
-- **Database:** [MongoDB](https://www.mongodb.com/) & [Mongoose](https://mongoosejs.com/)
+- **Database:** [MongoDB Atlas](https://www.mongodb.com/) & [Mongoose](https://mongoosejs.com/)
 - **Authentication:** `jsonwebtoken`, `bcryptjs`, and secure OTP via Email (`nodemailer`)
 - **UI Architecture:** Fully responsive, modern UI featuring a minimalist dark theme, micro-animations, and glassmorphism.
 
 ---
 
+## 📂 Folder Structure
+
+```text
+CompareMe/
+├── src/
+│   ├── app/                # Next.js App Router (Pages, Layouts, API routes)
+│   │   ├── (auth)/         # Authentication routes (Login, Register, OTP verification)
+│   │   ├── (dashboard)/    # Dashboard, Leaderboard, User Profile routes
+│   │   └── api/            # Next.js Serverless backend API routes
+│   ├── components/         # Reusable React components (UI elements, Cards, etc.)
+│   ├── lib/                # Utility functions, database connection, middleware
+│   ├── models/             # Mongoose Schemas (User, Rating, Notification, Report, etc.)
+│   └── middleware.ts       # Next.js Middleware for protecting routes & authentication
+├── public/                 # Static assets (images, icons)
+├── .env.local              # Environment variables (not tracked in Git)
+├── next.config.ts          # Next.js configuration
+├── eslint.config.mjs       # ESLint configuration
+└── package.json            # Project dependencies and scripts
+```
+
+---
+
 ## 🚀 Getting Started
 
-To run this project locally, follow these steps:
+Follow these steps to set up the project locally.
 
 ### 1. Clone the repository
 ```bash
@@ -49,32 +71,64 @@ cd CompareMe
 ### 2. Install dependencies
 ```bash
 npm install
-# or
-yarn install
-# or
-pnpm install
 ```
 
 ### 3. Set up Environment Variables
-Create a `.env.local` file in the root of the project and define the required variables as shown below:
+Create a `.env.local` file in the root of the project. You will need your own MongoDB URI and SMTP credentials (explained below).
 
 ```env
 # MongoDB Connection String
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/database_name
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.yourcluster.mongodb.net/your_db_name?retryWrites=true&w=majority
 
-# JSON Web Token Secret for sessions
-JWT_SECRET=your_super_secret_key_here
+# JSON Web Token Secret for user sessions
+JWT_SECRET=your_super_secret_jwt_key
 
 # Mailing Service for OTP Verification (Nodemailer setup)
-SMTP_EMAIL=your_email@domain.com
+SMTP_EMAIL=your_email@gmail.com
 SMTP_PASSWORD=your_app_specific_password
 ```
+
+---
+
+## 🗄️ Setting Up MongoDB Atlas
+
+1. **Create an Account:** Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register) and sign up/login.
+2. **Create a Cluster:** Click **Build a Database** and select the free shared tier (M0). Choose a cloud provider and region, then wait for the cluster to provision.
+3. **Database Access:** 
+   - Navigate to **Database Access** (left sidebar under Security).
+   - Click **Add New Database User**.
+   - Create a username and password (save the password securely). Choose **Read and write to any database**.
+4. **Network Access:**
+   - Navigate to **Network Access** (left sidebar).
+   - Click **Add IP Address** -> **Allow Access from Anywhere** (`0.0.0.0/0`) or add your current IP address specifically if you want it secured.
+5. **Get the Connection String:**
+   - Go back to **Database**. Click the **Connect** button on your cluster instance.
+   - Select **Drivers** (Node.js).
+   - Copy the provided connection string.
+6. **Update `.env.local`:** Paste the string directly as `MONGODB_URI` and replace `<password>` with the password you created in Step 3. Include `/<database_name>?` right after `.net` to specify your custom database collection.
+
+---
+
+## 📧 Setting Up SMTP for Emails (Gmail)
+
+To send OTP verification emails, you need an SMTP setup. If using a regular Gmail account:
+
+1. Go to your **Google Account settings** -> **Security** section.
+2. Make sure **2-Step Verification** is turned ON.
+3. Under 2-Step Verification, scroll down and find **App passwords**. (If you can't find it, search for "App passwords" in the settings search bar).
+4. Select **App**: *Mail* and **Device**: *Other (Custom name)*, then type a name like "CompareME LocalApp". Click **Generate**.
+5. Google will provide a **16-character generated app password**.
+6. **Update `.env.local`:**
+   - Set `SMTP_EMAIL` to your regular Gmail email address.
+   - Set `SMTP_PASSWORD` to the 16-character generated password (with NO spaces).
+
+*(Note: In production environments, it is recommended to use specialized mailing services like loops, Resend, SendGrid, or AWS SES instead of standard Gmail).*
+
+---
 
 ### 4. Run the Development Server
 ```bash
 npm run dev
-# or
-yarn dev
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser to see the result.
 
@@ -92,4 +146,4 @@ Feel free to check out our [issues page](https://github.com/your-username/Compar
 ---
 
 ## 📝 License
-This project is licensed under the [MIT License](LICENSE). 
+This project is licensed under the [MIT License](LICENSE).
