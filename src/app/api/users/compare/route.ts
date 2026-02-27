@@ -1,3 +1,4 @@
+import { getToken } from '@/lib/getToken';
 import { NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import type { NextRequest } from 'next/server';
@@ -18,7 +19,7 @@ const PARAM_LABELS: Record<string, string> = {
 
 export async function POST(req: NextRequest) {
     try {
-        const token = req.cookies.get('token')?.value;
+        const token = getToken(req);
         if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
         const payload = verifyToken(token);

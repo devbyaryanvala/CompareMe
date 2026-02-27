@@ -1,3 +1,4 @@
+import { getToken } from '@/lib/getToken';
 import { NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import type { NextRequest } from 'next/server';
@@ -9,7 +10,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     try {
         const { id: targetUserId } = await params;
 
-        const token = req.cookies.get('token')?.value;
+        const token = getToken(req);
         if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
         const payload = verifyToken(token);

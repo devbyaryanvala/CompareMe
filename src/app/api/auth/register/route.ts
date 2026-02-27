@@ -68,7 +68,7 @@ export async function POST(req: Request) {
         });
 
         const response = NextResponse.json(
-            { success: true, user: { id: newUser._id, username: newUser.username } },
+            { success: true, token, user: { id: newUser._id, username: newUser.username } },
             { status: 201 }
         );
 

@@ -1,3 +1,4 @@
+import { getToken } from '@/lib/getToken';
 import { NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import type { NextRequest } from 'next/server';
@@ -7,7 +8,7 @@ import Report from '@/models/Report';
 export async function GET(req: NextRequest) {
     try {
         await dbConnect();
-        const token = req.cookies.get('token')?.value;
+        const token = getToken(req);
         if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
         const payload = verifyToken(token);
