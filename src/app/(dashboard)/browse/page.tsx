@@ -6,6 +6,9 @@ import ProfileCard from './components/ProfileCard';
 import ProfileLightbox from './components/ProfileLightbox';
 import ReportModal from './components/ReportModal';
 import FlameMeter from './components/FlameMeter';
+import { HiFire, HiSparkles, HiLightningBolt, HiViewGrid } from 'react-icons/hi';
+import { HiFaceSmile, HiSignal } from 'react-icons/hi2';
+import { FaBrain } from 'react-icons/fa6';
 
 export type UserProfile = {
     _id: string;
@@ -30,11 +33,11 @@ export type UserProfile = {
 type Ratings = Record<string, { user1: number; user2: number }>;
 
 const PARAMETERS = [
-    { name: 'attractiveness', label: 'Looks', emoji: '🔥' },
-    { name: 'personality', label: 'Personality', emoji: '✨' },
-    { name: 'intelligence', label: 'Brains', emoji: '🧠' },
-    { name: 'humor', label: 'Humor', emoji: '😂' },
-    { name: 'vibe', label: 'Vibe', emoji: '🌊' },
+    { name: 'attractiveness', label: 'Looks', icon: <HiFire size={14} className="text-orange-400" /> },
+    { name: 'personality', label: 'Personality', icon: <HiSparkles size={14} className="text-purple-400" /> },
+    { name: 'intelligence', label: 'Brains', icon: <FaBrain size={14} className="text-pink-400" /> },
+    { name: 'humor', label: 'Humor', icon: <HiFaceSmile size={14} className="text-yellow-400" /> },
+    { name: 'vibe', label: 'Vibe', icon: <HiSignal size={14} className="text-cyan-400" /> },
 ];
 
 export default function BrowsePage() {
@@ -230,11 +233,16 @@ export default function BrowsePage() {
         setRatings(defaultRatings());
     };
 
+    // Compute average score for rating display
+    const getAvgScore = (param: string, user: 'user1' | 'user2') => {
+        return ratings[param][user].toFixed(1);
+    };
+
     if (loading) {
         return (
             <div className="flex h-[60vh] items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
-                    <div className="w-10 h-10 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-10 h-10 border-2 border-[var(--accent-left)] border-t-transparent rounded-full animate-spin" />
                     <span className="text-sm text-slate-500 font-medium">Loading Arena...</span>
                 </div>
             </div>
@@ -247,7 +255,7 @@ export default function BrowsePage() {
         return (
             <div className="flex flex-col items-center justify-center h-[60vh] gap-6 px-4">
                 <div className="card rounded-2xl p-8 md:p-10 text-center max-w-md w-full">
-                    <div className="text-5xl mb-4">🏟️</div>
+                    <HiViewGrid className="text-[var(--accent-left)] mb-4" size={48} />
                     <h2 className="text-xl md:text-2xl font-bold text-white mb-2">The arena is empty!</h2>
                     <p className="text-slate-400 text-sm mb-6">Wait for more players to join, or check back later.</p>
                     <button onClick={() => fetchProfiles()} className="btn-neon px-8 py-3 rounded-xl text-sm w-full md:w-auto">
@@ -261,7 +269,7 @@ export default function BrowsePage() {
     const { 0: user1, 1: user2 } = profiles;
 
     return (
-        <div className="max-w-3xl mx-auto relative flex flex-col items-center py-2 px-1 md:px-4 pb-36 md:pb-4">
+        <div className="max-w-4xl mx-auto relative flex flex-col items-center py-1 px-1 md:px-4 pb-28 md:pb-4">
 
             <ProfileLightbox
                 profile={lightboxProfile}
@@ -287,53 +295,11 @@ export default function BrowsePage() {
                     animate={{ scale: 1, opacity: 1, y: 0 }}
                     exit={{ scale: 0.95, opacity: 0, y: -20 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-                    className="w-full flex flex-col gap-3"
+                    className="w-full flex flex-col gap-2 md:gap-3"
                 >
-                    {/* Profiles Header — stacked on mobile, side-by-side on desktop */}
-                    {/* Desktop: side-by-side with skewed VS divider */}
-                    <div className="hidden md:flex w-full rounded-2xl overflow-hidden relative glass" style={{ border: 'none' }}>
-                        <div className="absolute inset-y-0 left-0 w-[2px] bg-[var(--accent)] z-10" />
-                        <div className="absolute inset-y-0 right-0 w-[2px] bg-[var(--accent)] z-10" />
-
-                        <ProfileCard
-                            profile={user1}
-                            side="left"
-                            openMenuId={openMenuId}
-                            toggleMenu={toggleMenu}
-                            openReportModal={openReportModal}
-                            handleBlock={handleBlock}
-                            blockingId={blockingId}
-                            onImageClick={setLightboxProfile}
-                        />
-
-                        <div className="w-14 bg-[var(--surface-0)] flex items-center justify-center relative z-10 -mx-7 skew-x-[-8deg]">
-                            <motion.div
-                                animate={{ scale: [1, 1.1, 1] }}
-                                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                                className="skew-x-[8deg] w-11 h-11 rounded-full flex items-center justify-center"
-                                style={{
-                                    background: 'var(--accent)',
-                                }}
-                            >
-                                <span className="font-black italic text-white text-sm">VS</span>
-                            </motion.div>
-                        </div>
-
-                        <ProfileCard
-                            profile={user2}
-                            side="right"
-                            openMenuId={openMenuId}
-                            toggleMenu={toggleMenu}
-                            openReportModal={openReportModal}
-                            handleBlock={handleBlock}
-                            blockingId={blockingId}
-                            onImageClick={setLightboxProfile}
-                        />
-                    </div>
-
-                    {/* Mobile: stacked vertically with VS badge between */}
-                    <div className="md:hidden flex flex-col items-center w-full gap-0">
-                        <div className="w-full rounded-t-2xl overflow-hidden card" style={{ border: 'none' }}>
+                    {/* Player Cards — side by side with VS */}
+                    <div className="flex items-center gap-2 md:gap-4 w-full">
+                        <div className="flex-1 min-w-0">
                             <ProfileCard
                                 profile={user1}
                                 side="left"
@@ -346,20 +312,17 @@ export default function BrowsePage() {
                             />
                         </div>
 
-                        <div className="relative z-20 -my-5">
-                            <motion.div
-                                animate={{ scale: [1, 1.1, 1] }}
-                                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                                className="w-10 h-10 rounded-full flex items-center justify-center"
-                                style={{
-                                    background: 'var(--accent)',
-                                }}
-                            >
-                                <span className="font-black italic text-white text-xs">VS</span>
-                            </motion.div>
-                        </div>
+                        <motion.div
+                            animate={{ scale: [1, 1.1, 1] }}
+                            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                            className="flex-shrink-0"
+                        >
+                            <span className="text-2xl md:text-4xl font-black italic text-white drop-shadow-lg" style={{ textShadow: '0 0 20px rgba(249,115,22,0.3), 0 0 40px rgba(168,85,247,0.2)' }}>
+                                VS
+                            </span>
+                        </motion.div>
 
-                        <div className="w-full rounded-b-2xl overflow-hidden card" style={{ border: 'none' }}>
+                        <div className="flex-1 min-w-0">
                             <ProfileCard
                                 profile={user2}
                                 side="right"
@@ -374,60 +337,64 @@ export default function BrowsePage() {
                     </div>
 
                     {/* Rating Section */}
-                    <div className="card rounded-2xl p-2 md:p-5 w-full mx-auto flex flex-col gap-1">
-                        <h3 className="text-center font-bold text-slate-500 uppercase tracking-[0.2em] text-[10px] mb-1 md:mb-2">Rate Each Player</h3>
+                    <div className="rounded-xl bg-[var(--card-bg)] border border-[var(--border)] p-2 md:p-4 w-full flex flex-col gap-1">
+                        <h3 className="text-center font-bold text-slate-500 uppercase tracking-[0.2em] text-[9px] md:text-[10px] mb-0.5 md:mb-1">Rate Each Player</h3>
 
                         {/* Column Headers */}
-                        <div className="grid grid-cols-[56px_1fr_1fr] md:grid-cols-[100px_1fr_1fr] gap-1 md:gap-2 items-center px-1">
+                        <div className="arena-rating-row" style={{ background: 'transparent', padding: '0 12px' }}>
                             <div />
-                            <div className="text-center text-[8px] md:text-[11px] font-bold text-[var(--accent)] uppercase tracking-wider truncate">{user1.display_name || user1.username}</div>
-                            <div className="text-center text-[8px] md:text-[11px] font-bold text-[var(--accent-secondary)] uppercase tracking-wider truncate">{user2.display_name || user2.username}</div>
+                            <div className="text-center text-[9px] md:text-[11px] font-bold text-[var(--accent-left)] uppercase tracking-wider truncate">{user1.display_name || user1.username}</div>
+                            <div className="text-center text-[9px] md:text-[11px] font-bold text-[var(--accent-right)] uppercase tracking-wider truncate">{user2.display_name || user2.username}</div>
+                            <div className="text-center text-[9px] md:text-[10px] font-semibold text-[var(--text-muted)]">Score</div>
                         </div>
 
-                        <div className="flex flex-col gap-0.5 md:gap-2">
-                            {PARAMETERS.map(param => (
-                                <div key={param.name} className="grid grid-cols-[56px_1fr_1fr] md:grid-cols-[100px_1fr_1fr] gap-1 md:gap-2 items-center bg-[var(--surface-0)]/50 rounded-lg px-1.5 md:px-2 py-1.5 md:py-2.5">
-                                    <div className="text-[10px] md:text-sm text-slate-400 font-semibold flex items-center gap-0.5 md:gap-1">
-                                        <span className="text-[10px] md:text-base">{param.emoji}</span>
-                                        {param.label}
+                        <div className="flex flex-col gap-1">
+                            {PARAMETERS.map(param => {
+                                const avg = ((ratings[param.name].user1 + ratings[param.name].user2) / 2).toFixed(1);
+                                return (
+                                    <div key={param.name} className="arena-rating-row">
+                                        <div className="text-[10px] md:text-sm text-slate-400 font-semibold flex items-center gap-0.5 md:gap-1">
+                                            <span className="text-[10px] md:text-base">{param.icon}</span>
+                                            {param.label}
+                                        </div>
+                                        <FlameMeter
+                                            value={ratings[param.name].user1}
+                                            onChange={(v) => handleRatingChange(param.name, 'user1', v)}
+                                            side="left"
+                                        />
+                                        <FlameMeter
+                                            value={ratings[param.name].user2}
+                                            onChange={(v) => handleRatingChange(param.name, 'user2', v)}
+                                            side="right"
+                                        />
+                                        <div className="text-center text-xs md:text-sm font-bold text-white">
+                                            {avg}<span className="text-[var(--text-muted)] font-normal">/5</span>
+                                        </div>
                                     </div>
-                                    <FlameMeter
-                                        value={ratings[param.name].user1}
-                                        onChange={(v) => handleRatingChange(param.name, 'user1', v)}
-                                        color="cyan"
-                                    />
-                                    <FlameMeter
-                                        value={ratings[param.name].user2}
-                                        onChange={(v) => handleRatingChange(param.name, 'user2', v)}
-                                        color="pink"
-                                    />
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
                 </motion.div>
             </AnimatePresence>
 
-            {/* Action buttons — static in flow, always visible */}
-            <div className="w-full mt-3 px-1 md:px-0">
-                <div className="flex gap-3">
-                    <button
-                        onClick={handleSkip}
-                        disabled={submitting || fetchingMore}
-                        className="flex-1 py-3 md:py-2.5 rounded-xl glass hover:bg-white/5 font-bold text-slate-500 hover:text-slate-300 transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-sm md:text-xs"
-                    >
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-                        {fetchingMore ? 'Loading...' : 'Skip'}
-                    </button>
-                    <button
-                        onClick={handleSubmitComparison}
-                        disabled={submitting || fetchingMore}
-                        className="flex-[2] py-3 md:py-2.5 rounded-xl btn-neon font-black text-sm md:text-xs tracking-wide disabled:opacity-50 flex items-center justify-center gap-2"
-                    >
-                        {submitting || fetchingMore ? 'Submitting...' : 'SUBMIT RATINGS'}
-                        {!(submitting || fetchingMore) && <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>}
-                    </button>
-                </div>
+            {/* Action buttons */}
+            <div className="w-full mt-2 px-1 md:px-0 flex flex-col gap-2">
+                <button
+                    onClick={handleSubmitComparison}
+                    disabled={submitting || fetchingMore}
+                    className="w-full py-3 md:py-3.5 rounded-xl btn-neon font-black text-xs md:text-sm tracking-widest disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                    {submitting || fetchingMore ? 'Submitting...' : 'SUBMIT MY RATING'}
+                </button>
+                <button
+                    onClick={handleSkip}
+                    disabled={submitting || fetchingMore}
+                    className="w-full py-2 md:py-2.5 rounded-lg bg-[var(--surface-2)] hover:bg-[var(--surface-3)] font-semibold text-slate-500 hover:text-slate-300 transition-all disabled:opacity-50 flex items-center justify-center gap-2 text-xs border border-[var(--border)]"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+                    {fetchingMore ? 'Loading...' : 'Skip Pair'}
+                </button>
             </div>
         </div>
     );

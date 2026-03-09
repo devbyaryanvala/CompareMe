@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { HiPencilAlt } from 'react-icons/hi';
 import {
     OCCUPATIONS,
     VIBE_OPTIONS,
@@ -27,6 +28,7 @@ export default function EditProfilePage() {
         location: '',
         profile_image_url: '',
         occupation: '',
+        account_privacy: 'public',
     });
 
     // Custom/Complex states
@@ -51,6 +53,7 @@ export default function EditProfilePage() {
                         location: data.user.location || '',
                         profile_image_url: data.user.profile_image_url || '',
                         occupation: data.user.occupation || '',
+                        account_privacy: data.user.account_privacy || 'public',
                     });
 
                     // Handle Height parsing
@@ -201,7 +204,7 @@ export default function EditProfilePage() {
             <div className="card-elevated rounded-2xl p-8">
 
                 <h1 className="text-2xl font-black text-white mb-6 flex items-center gap-2">
-                    <span className="text-violet-400">✏️</span> Edit Profile
+                    <HiPencilAlt className="text-violet-400" size={28} /> Edit Profile
                 </h1>
 
                 {/* Live Avatar Preview */}
@@ -266,6 +269,20 @@ export default function EditProfilePage() {
                                 <option value="non-binary">Non-binary</option>
                                 <option value="other">Other</option>
                             </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">Account Privacy</label>
+                            <select
+                                name="account_privacy"
+                                value={formData.account_privacy}
+                                onChange={handleChange}
+                                className="input-neon"
+                            >
+                                <option value="public">Public</option>
+                                <option value="private">Private</option>
+                            </select>
+                            <p className="text-[10px] text-slate-500 mt-1">If Private, users must request to follow you.</p>
                         </div>
 
                         <div>

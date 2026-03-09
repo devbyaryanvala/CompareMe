@@ -21,6 +21,10 @@ export interface IUser extends Document {
     xp: number;
     level: number;
     blocked_users: mongoose.Types.ObjectId[];
+    account_privacy: 'public' | 'private';
+    message_privacy: 'mutual' | 'everyone';
+    followers_count: number;
+    following_count: number;
     badges: {
         badge: mongoose.Types.ObjectId;
         awardedAt: Date;
@@ -51,6 +55,10 @@ const UserSchema: Schema = new Schema(
         xp: { type: Number, default: 0 },
         level: { type: Number, default: 1 },
         blocked_users: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+        account_privacy: { type: String, enum: ['public', 'private'], default: 'public' },
+        message_privacy: { type: String, enum: ['mutual', 'everyone'], default: 'mutual' },
+        followers_count: { type: Number, default: 0 },
+        following_count: { type: Number, default: 0 },
         badges: [
             {
                 badge: { type: Schema.Types.ObjectId, ref: 'Badge' },

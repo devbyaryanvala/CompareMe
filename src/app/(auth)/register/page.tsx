@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { HiLightningBolt, HiMusicNote, HiLightBulb } from 'react-icons/hi';
 
 const STEPS = [
     { id: 'account', label: 'Account' },
@@ -357,7 +358,7 @@ export default function RegisterPage() {
 
                                     {/* Vibe Check */}
                                     <div>
-                                        <label className="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">⚡ Vibe Check</label>
+                                        <label className="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider flex items-center gap-1"><HiLightningBolt className="text-yellow-400" size={14} /> Vibe Check</label>
                                         <p className="text-[10px] text-slate-600 mb-2">What energy do you bring?</p>
                                         <MultiPillSelector
                                             options={VIBE_OPTIONS}
@@ -369,7 +370,7 @@ export default function RegisterPage() {
 
                                     {/* Music Taste */}
                                     <div>
-                                        <label className="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider">🎵 Music Taste</label>
+                                        <label className="block text-xs font-semibold text-slate-400 mb-1 uppercase tracking-wider flex items-center gap-1"><HiMusicNote className="text-cyan-400" size={14} /> Music Taste</label>
                                         <p className="text-[10px] text-slate-600 mb-2">What do you vibe to?</p>
                                         <MultiPillSelector
                                             options={MUSIC_OPTIONS}
@@ -428,7 +429,7 @@ export default function RegisterPage() {
 
                                     <div className="glass rounded-xl p-4 text-center">
                                         <p className="text-xs text-slate-400">
-                                            💡 <span className="font-semibold text-[var(--text-primary)]">Tip:</span> Users with profile photos get rated <span className="text-[var(--accent)] font-bold">3x more</span> often!
+                                            <HiLightBulb className="inline text-yellow-400 mr-1 pb-0.5" size={16} /> <span className="font-semibold text-[var(--text-primary)]">Tip:</span> Users with profile photos get rated <span className="text-[var(--accent)] font-bold">3x more</span> often!
                                         </p>
                                     </div>
                                 </motion.div>

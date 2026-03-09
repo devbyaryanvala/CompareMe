@@ -1,3 +1,5 @@
+import { HiSparkles } from 'react-icons/hi';
+
 export default function BadgesTab({
     badges,
     newBadgeData,
@@ -14,7 +16,7 @@ export default function BadgesTab({
     return (
         <div className="bg-gray-900 rounded-2xl border border-gray-800 shadow-xl overflow-hidden p-6">
             <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-                <span className="text-[var(--accent)]">✨</span> Badge Creator
+                <HiSparkles className="text-[var(--accent)]" size={24} /> Badge Creator
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -31,7 +33,7 @@ export default function BadgesTab({
                         <div className="grid grid-cols-2 gap-4">
                             <div>
                                 <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Icon (Emoji/Text)</label>
-                                <input required value={newBadgeData.icon} onChange={e => setNewBadgeData({ ...newBadgeData, icon: e.target.value })} className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white" placeholder="e.g. 🛠️" />
+                                <input required value={newBadgeData.icon} onChange={e => setNewBadgeData({ ...newBadgeData, icon: e.target.value })} className="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white" placeholder="e.g. SVG or Text" />
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Rarity</label>

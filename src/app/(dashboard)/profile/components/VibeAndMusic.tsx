@@ -1,3 +1,5 @@
+import { HiSparkles, HiMusicNote } from 'react-icons/hi';
+
 type VibeAndMusicProps = {
     user: any;
 };
@@ -8,7 +10,7 @@ export default function VibeAndMusic({ user }: VibeAndMusicProps) {
             {/* Vibe Check */}
             <div className="card rounded-2xl p-6">
                 <h2 className="text-base font-bold mb-4 flex items-center gap-2 text-white">
-                    <span>⚡</span> Vibe Check
+                    <HiSparkles size={18} className="text-purple-400" /> Vibe Check
                 </h2>
                 {user.vibe_tags && user.vibe_tags.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
@@ -29,7 +31,7 @@ export default function VibeAndMusic({ user }: VibeAndMusicProps) {
             {/* Music Taste */}
             <div className="card rounded-2xl p-6">
                 <h2 className="text-base font-bold mb-4 flex items-center gap-2 text-white">
-                    <span>🎵</span> Music Taste
+                    <HiMusicNote size={18} className="text-cyan-400" /> Music Taste
                 </h2>
                 {user.music_taste && user.music_taste.length > 0 ? (
                     <div className="flex flex-wrap gap-2">

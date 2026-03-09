@@ -1,11 +1,11 @@
 import { useState } from 'react';
 
-export default function FlameMeter({ value, onChange, color }: { value: number; onChange: (v: number) => void; color: 'cyan' | 'pink' }) {
+export default function FlameMeter({ value, onChange, side }: { value: number; onChange: (v: number) => void; side: 'left' | 'right' }) {
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
     const [burstIndex, setBurstIndex] = useState<number | null>(null);
 
-    const accentColor = 'var(--accent)';
-    const dimColor = 'var(--surface-3)';
+    const activeColor = side === 'left' ? 'var(--accent-left)' : 'var(--accent-right)';
+    const dimColor = '#333333';
 
     const handleClick = (index: number) => {
         onChange(index);
@@ -34,15 +34,15 @@ export default function FlameMeter({ value, onChange, color }: { value: number; 
                         {isBurst && (
                             <span
                                 className="flame-burst"
-                                style={{ '--burst-color': accentColor } as React.CSSProperties}
+                                style={{ '--burst-color': activeColor } as React.CSSProperties}
                             />
                         )}
                         <svg
                             xmlns="http://www.w3.org/2000/svg"
                             viewBox="0 0 24 24"
-                            className={`w-[14px] h-[14px] md:w-6 md:h-6 transition-all duration-200 ${isSelected ? 'flame-pulse' : ''}`}
-                            fill={isActive ? '#7c5cfc' : dimColor}
-                            stroke={isActive ? '#7c5cfc' : 'rgba(148,163,184,0.15)'}
+                            className={`w-[12px] h-[12px] md:w-5 md:h-5 transition-all duration-200 ${isSelected ? 'flame-pulse' : ''}`}
+                            fill={isActive ? activeColor : dimColor}
+                            stroke={isActive ? activeColor : 'rgba(148,163,184,0.15)'}
                             strokeWidth="1"
                             strokeLinecap="round"
                             strokeLinejoin="round"

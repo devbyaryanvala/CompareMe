@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { HiLightningBolt } from 'react-icons/hi';
+import { HiTrophy, HiBuildingLibrary } from 'react-icons/hi2';
 import LeaderboardTabs from './components/LeaderboardTabs';
 import Podium from './components/Podium';
 import TierGroup from './components/TierGroup';
@@ -85,8 +87,8 @@ export default function LeaderboardPage() {
     const getTierStyle = (tier: string) => {
         switch (tier) {
             case 'Quantum': return { color: '#d946ef', glow: '0 0 20px rgba(217,70,239,0.5)', bg: 'rgba(217,70,239,0.1)', border: 'rgba(217,70,239,0.3)', icon: '🌌' };
-            case 'Neon': return { color: '#06b6d4', glow: '0 0 15px rgba(6,182,212,0.4)', bg: 'rgba(6,182,212,0.1)', border: 'rgba(6,182,212,0.25)', icon: '⚡' };
-            case 'Gold': return { color: '#fbbf24', glow: '0 0 15px rgba(251,191,36,0.3)', bg: 'rgba(251,191,36,0.08)', border: 'rgba(251,191,36,0.2)', icon: '🏆' };
+            case 'Neon': return { color: '#06b6d4', glow: '0 0 15px rgba(6,182,212,0.4)', bg: 'rgba(6,182,212,0.1)', border: 'rgba(6,182,212,0.25)', icon: <HiLightningBolt size={14} /> };
+            case 'Gold': return { color: '#fbbf24', glow: '0 0 15px rgba(251,191,36,0.3)', bg: 'rgba(251,191,36,0.08)', border: 'rgba(251,191,36,0.2)', icon: <HiTrophy size={14} /> };
             case 'Silver': return { color: '#cbd5e1', glow: 'none', bg: 'rgba(203,213,225,0.05)', border: 'rgba(203,213,225,0.1)', icon: '🥈' };
             default: return { color: '#b45309', glow: 'none', bg: 'rgba(180,83,9,0.05)', border: 'rgba(180,83,9,0.1)', icon: '🥉' };
         }
@@ -157,7 +159,7 @@ export default function LeaderboardPage() {
                 </div>
             ) : (
                 <div className="text-center py-20">
-                    <span className="text-6xl mb-6 block drop-shadow-[0_0_20px_rgba(139,92,246,0.3)]">🏛️</span>
+                    <HiBuildingLibrary className="text-purple-400 mb-6" size={56} />
                     <h2 className="text-2xl font-black text-white mb-3">Hall of Fame</h2>
                     <p className="text-slate-400 text-sm max-w-sm mx-auto leading-relaxed">
                         Past season champions, legendary rivalries, and undisputed tier kings will be immortalized here soon.

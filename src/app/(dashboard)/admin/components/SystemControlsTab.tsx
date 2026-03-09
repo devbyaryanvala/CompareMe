@@ -1,3 +1,5 @@
+import { HiExclamation } from 'react-icons/hi';
+
 export default function SystemControlsTab({
     settings,
     savingSettings,
@@ -42,7 +44,7 @@ export default function SystemControlsTab({
                     </div>
                     {settings.maintenanceMode && (
                         <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded text-amber-500 text-sm">
-                            ⚠️ Maintenance mode is currently active. Only administrators can access the platform.
+                            <HiExclamation className="inline text-amber-500 mr-2 mb-0.5" size={18} /> Maintenance mode is currently active. Only administrators can access the platform.
                         </div>
                     )}
                 </div>

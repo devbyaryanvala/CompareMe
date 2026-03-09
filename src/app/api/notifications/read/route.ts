@@ -5,7 +5,7 @@ import type { NextRequest } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import Notification from '@/models/Notification';
 
-export async function POST(req: NextRequest) {
+export async function PUT(req: NextRequest) {
     try {
         const token = getToken(req);
         if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

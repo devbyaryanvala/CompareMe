@@ -1,3 +1,5 @@
+import { HiUser } from 'react-icons/hi';
+
 type BasicInfoProps = {
     user: any;
 };
@@ -6,7 +8,7 @@ export default function BasicInfo({ user }: BasicInfoProps) {
     return (
         <div className="card rounded-2xl p-6">
             <h2 className="text-base font-bold mb-5 flex items-center gap-2 text-white">
-                <span>👤</span> Basic Info
+                <HiUser size={18} className="text-purple-400" /> Basic Info
             </h2>
 
             <ul className="space-y-2.5">

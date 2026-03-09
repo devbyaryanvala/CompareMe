@@ -2,21 +2,25 @@
 
 :root {
   /* ── Core palette ── */
-  --background: #0c0f17;
+  --background: #0f0f0f;
+  --bg: #0f0f0f;
   --foreground: #e4e7ec;
 
-  /* Accent — used sparingly on interactive elements */
+  /* Accent — arena left/right */
   --accent: #7c5cfc;
   --accent-hover: #6a4ce6;
   --accent-muted: rgba(124, 92, 252, 0.12);
   --accent-secondary: #3ecfb4;
   --accent-secondary-muted: rgba(62, 207, 180, 0.12);
+  --accent-left: #f97316;
+  --accent-right: #a855f7;
 
   /* Surfaces — layered depth */
-  --surface-0: #0c0f17;
-  --surface-1: #141721;
-  --surface-2: #1c2030;
-  --surface-3: #2a2e3d;
+  --surface-0: #0f0f0f;
+  --surface-1: #1a1a1a;
+  --card-bg: #1a1a1a;
+  --surface-2: #222222;
+  --surface-3: #333333;
 
   /* Text hierarchy */
   --text-primary: #f0f2f5;
@@ -157,6 +161,28 @@ body {
   border: 1px solid var(--border);
 }
 
+.glass-card {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: all 0.3s ease;
+}
+
+.glass-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 30px rgba(249, 115, 22, 0.04);
+  transform: translateY(-2px);
+}
+
 .glass-intense {
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -229,21 +255,23 @@ body {
 
 /* Legacy compat */
 .btn-neon {
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent-left), var(--accent-right));
   color: white;
-  font-weight: 700;
+  font-weight: 800;
   border: none;
-  border-radius: 12px;
-  padding: 12px 28px;
+  border-radius: 14px;
+  padding: 14px 28px;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: none;
+  box-shadow: 0 4px 24px rgba(249, 115, 22, 0.15);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .btn-neon:hover {
-  background: var(--accent-hover);
+  background: linear-gradient(135deg, var(--accent-left), var(--accent-right));
   transform: translateY(-1px);
-  box-shadow: 0 4px 20px rgba(124, 92, 252, 0.2);
+  box-shadow: 0 6px 28px rgba(168, 85, 247, 0.25);
 }
 
 .btn-neon:active {
@@ -384,4 +412,34 @@ body {
   pointer-events: none;
   animation: flame-burst-ring 0.5s ease-out forwards;
   z-index: 10;
+}
+
+/* ───────── Arena Card Glows ───────── */
+.glow-left {
+  box-shadow: 0 0 20px rgba(249, 115, 22, 0.2), 0 0 60px rgba(249, 115, 22, 0.06);
+  border: 1px solid rgba(249, 115, 22, 0.25);
+}
+
+.glow-right {
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.2), 0 0 60px rgba(168, 85, 247, 0.06);
+  border: 1px solid rgba(168, 85, 247, 0.25);
+}
+
+/* ───────── Arena Rating Row ───────── */
+.arena-rating-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr 50px;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+  .arena-rating-row {
+    grid-template-columns: 56px 1fr 1fr 38px;
+    gap: 2px;
+    padding: 5px 6px;
+  }
 }

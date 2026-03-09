@@ -1,7 +1,10 @@
 'use client';
 
 import { motion, AnimatePresence } from 'framer-motion';
-import React from 'react';
+import { HiBriefcase, HiLightningBolt } from 'react-icons/hi';
+import { HiArrowsUpDown } from 'react-icons/hi2';
+import { TbTargetArrow } from 'react-icons/tb';
+import React, { useState, useEffect } from 'react';
 
 type UserProfile = {
     _id: string;
@@ -17,6 +20,7 @@ type UserProfile = {
     looking_for?: string;
     height?: string;
     level: number;
+    account_privacy?: 'public' | 'private';
     badges?: Array<{
         badge: { _id: string; name: string; icon: string; rarity: string; text?: string };
         awardedAt: string;
@@ -30,6 +34,64 @@ type ProfileLightboxProps = {
 };
 
 export default function ProfileLightbox({ profile, isOpen, onClose }: ProfileLightboxProps) {
+    const [followStatus, setFollowStatus] = useState<'none' | 'following' | 'requested' | 'loading' | 'self'>('loading');
+
+    useEffect(() => {
+        if (isOpen && profile) {
+            checkFollowStatus(profile._id);
+        }
+    }, [isOpen, profile]);
+
+    const checkFollowStatus = async (targetId: string) => {
+        setFollowStatus('loading');
+        try {
+            const res = await fetch(`/api/follow/status?targetId=${targetId}`);
+            if (res.ok) {
+                const data = await res.json();
+                setFollowStatus(data.status); // 'none', 'following', 'requested', 'self'
+            } else {
+                setFollowStatus('none');
+            }
+        } catch (error) {
+            setFollowStatus('none');
+        }
+    };
+
+    const handleFollowAction = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!profile || followStatus === 'loading' || followStatus === 'self') return;
+
+        try {
+            if (followStatus === 'following' || followStatus === 'requested') {
+                // Unfollow or Cancel Request
+                setFollowStatus('loading');
+                const res = await fetch('/api/follow/unfollow', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ targetId: profile._id })
+                });
+                if (res.ok) setFollowStatus('none');
+            } else {
+                // Follow Request
+                setFollowStatus('loading');
+                const res = await fetch('/api/follow/request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ receiverId: profile._id })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    setFollowStatus(data.status); // Should return 'following' or 'requested'
+                } else {
+                    setFollowStatus('none');
+                }
+            }
+        } catch (error) {
+            console.error('Follow action failed');
+            setFollowStatus('none');
+        }
+    };
+
     if (!profile) return null;
 
     return (
@@ -95,6 +157,22 @@ export default function ProfileLightbox({ profile, isOpen, onClose }: ProfileLig
                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--accent-muted)] text-[var(--accent)] border border-[var(--border-accent)] shrink-0">
                                             Lvl {profile.level}
                                         </span>
+
+                                        {followStatus !== 'self' && followStatus !== 'loading' && (
+                                            <button
+                                                onClick={handleFollowAction}
+                                                className={`ml-auto px-4 py-1.5 rounded-full text-xs font-bold shrink-0 transition-colors ${followStatus === 'following'
+                                                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                                    : followStatus === 'requested'
+                                                        ? 'bg-slate-500/20 text-slate-300 border border-slate-500/30'
+                                                        : 'bg-[var(--accent)] text-white'
+                                                    }`}
+                                            >
+                                                {followStatus === 'following' && 'Following'}
+                                                {followStatus === 'requested' && 'Requested'}
+                                                {followStatus === 'none' && 'Follow'}
+                                            </button>
+                                        )}
                                     </div>
 
                                     {/* Username + Age */}
@@ -115,12 +193,12 @@ export default function ProfileLightbox({ profile, isOpen, onClose }: ProfileLig
                                     <div className="flex flex-wrap gap-2">
                                         {profile.occupation && (
                                             <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/[0.06] text-white/70 border border-white/[0.08]">
-                                                💼 {profile.occupation}
+                                                <HiBriefcase className="inline mr-1" size={14} /> {profile.occupation}
                                             </span>
                                         )}
                                         {profile.height && (
                                             <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/[0.06] text-white/70 border border-white/[0.08]">
-                                                📏 {profile.height}
+                                                <HiArrowsUpDown className="inline mr-1" size={14} /> {profile.height}
                                             </span>
                                         )}
                                         {profile.location && (
@@ -130,12 +208,12 @@ export default function ProfileLightbox({ profile, isOpen, onClose }: ProfileLig
                                         )}
                                         {profile.looking_for && (
                                             <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/[0.06] text-white/70 border border-white/[0.08]">
-                                                🎯 {profile.looking_for.charAt(0).toUpperCase() + profile.looking_for.slice(1)}
+                                                <TbTargetArrow className="inline mr-1" size={14} /> {profile.looking_for.charAt(0).toUpperCase() + profile.looking_for.slice(1)}
                                             </span>
                                         )}
                                         {profile.hobbies && (
                                             <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/[0.06] text-white/70 border border-white/[0.08]">
-                                                ⚡ {profile.hobbies}
+                                                <HiLightningBolt className="inline mr-1" size={14} /> {profile.hobbies}
                                             </span>
                                         )}
                                     </div>

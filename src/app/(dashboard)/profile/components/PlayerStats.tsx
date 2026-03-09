@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion';
+import { HiLightningBolt } from 'react-icons/hi';
 
 type PlayerStatsProps = {
     user: any;
@@ -9,7 +10,7 @@ export default function PlayerStats({ user, xpProgress }: PlayerStatsProps) {
     return (
         <div className="card rounded-2xl p-6">
             <h2 className="text-base font-bold mb-5 flex items-center gap-2 text-white">
-                <span className="text-[var(--accent-secondary)]">⚡</span> Player Stats
+                <HiLightningBolt size={18} className="text-[var(--accent-secondary)]" /> Player Stats
             </h2>
 
             <div className="space-y-5">

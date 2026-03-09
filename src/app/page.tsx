@@ -2,14 +2,32 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
+import dynamic from 'next/dynamic';
+import { HiEyeOff, HiLightningBolt } from 'react-icons/hi';
+import { HiTrophy } from 'react-icons/hi2';
+
+const PixelBlast = dynamic(() => import('@/components/PixelBlast/PixelBlast'), { ssr: false });
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen relative overflow-hidden bg-[var(--surface-0)] flex flex-col justify-center">
-      {/* Subtle background accent */}
-      <div className="absolute inset-0 overflow-hidden -z-10">
-        <div className="orb orb-violet w-[600px] h-[600px] absolute top-[-15%] right-[-10%]" />
-        <div className="orb orb-cyan w-[400px] h-[400px] absolute bottom-[-10%] left-[-5%]" />
+    <div className="min-h-screen relative overflow-hidden flex flex-col justify-center">
+      {/* PixelBlast animated background */}
+      <div className="absolute inset-0 z-0">
+        <PixelBlast
+          variant="circle"
+          color="#f97316"
+          pixelSize={8}
+          patternScale={2}
+          patternDensity={1.2}
+          speed={0.4}
+          edgeFade={0.3}
+          enableRipples={true}
+          rippleSpeed={0.25}
+          rippleThickness={0.12}
+          rippleIntensityScale={1}
+          transparent={true}
+          style={{ width: '100%', height: '100%' }}
+        />
       </div>
 
       <main className="relative z-10 max-w-4xl mx-auto px-6 text-center py-24">
@@ -68,21 +86,28 @@ export default function HomePage() {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4, duration: 0.6 }}
-          className="mt-24 grid grid-cols-1 md:grid-cols-3 gap-5"
+          className="mt-24 grid grid-cols-1 md:grid-cols-3 gap-5 relative z-10"
         >
           {[
-            { icon: '🎭', title: 'Anonymous', desc: 'Rate others and get rated on 5 parameters. Votes are completely untraceable.' },
-            { icon: '⚡', title: 'Earn XP', desc: 'Boost your score. Average above 8 for bonus XP and faster level progression.' },
-            { icon: '🏆', title: 'Climb Ranks', desc: 'Only the best survive. Secure your rank on the global leaderboard.' },
+            { icon: <HiEyeOff size={28} className="text-purple-400" />, title: 'Anonymous', desc: 'Rate others and get rated on 5 parameters. Votes are completely untraceable.' },
+            { icon: <HiLightningBolt size={28} className="text-yellow-400" />, title: 'Earn XP', desc: 'Boost your score. Average above 8 for bonus XP and faster level progression.' },
+            { icon: <HiTrophy size={28} className="text-orange-400" />, title: 'Climb Ranks', desc: 'Only the best survive. Secure your rank on the global leaderboard.' },
           ].map((feature, i) => (
             <motion.div
               key={feature.title}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5 + i * 0.1 }}
-              className="card p-7 rounded-2xl hover:border-[var(--surface-3)] transition-all duration-200 group"
+              className="p-7 rounded-2xl group cursor-default transition-all duration-300 hover:-translate-y-1"
+              style={{
+                background: 'rgba(255, 255, 255, 0.04)',
+                backdropFilter: 'blur(24px)',
+                WebkitBackdropFilter: 'blur(24px)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
+              }}
             >
-              <div className="text-3xl mb-4">{feature.icon}</div>
+              <div className="mb-4">{feature.icon}</div>
               <h3 className="text-lg font-bold text-white mb-2">{feature.title}</h3>
               <p className="text-[var(--text-muted)] text-sm leading-relaxed">{feature.desc}</p>
             </motion.div>

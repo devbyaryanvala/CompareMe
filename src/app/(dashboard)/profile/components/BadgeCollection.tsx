@@ -1,3 +1,5 @@
+import { HiTrophy } from 'react-icons/hi2';
+
 type BadgeCollectionProps = {
     allBadges: any[];
     user: any;
@@ -7,7 +9,7 @@ export default function BadgeCollection({ allBadges, user }: BadgeCollectionProp
     return (
         <div className="card rounded-2xl p-6 mt-5">
             <h2 className="text-base font-bold mb-4 flex items-center gap-2 text-white">
-                <span>🏆</span> Badge Collection
+                <HiTrophy size={18} className="text-orange-400" /> Badge Collection
             </h2>
             {allBadges.length > 0 ? (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
